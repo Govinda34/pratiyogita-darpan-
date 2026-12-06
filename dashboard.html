@@ -45,7 +45,7 @@
         <button id="logoutBtn" class="btn-logout">Logout</button>
     </div>
 
-    <!-- फोटो वाला मुख्य हेडर -->
+    <!-- मुख्य हेडर -->
     <header class="home-header">
         <h1>मेगा टेस्ट सीरीज पोर्टल</h1>
         <p>विषयवार ऑनलाइन मॉक टेस्ट अभ्यास</p>
@@ -71,18 +71,17 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-        // वही Firebase Config यहाँ भी डालें:
         const firebaseConfig = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-            databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT_ID.appspot.com",
-            messagingSenderId: "YOUR_SENDER_ID",
-            appId: "YOUR_APP_ID"
+            apiKey: "AIzaSyBvtN9cxTACg0lbzdJu_5Vwb0r8gt89jF8",
+            authDomain: "achait.firebaseapp.com",
+            databaseURL: "https://achait-default-rtdb.firebaseio.com",
+            projectId: "achait",
+            storageBucket: "achait.firebasestorage.app",
+            messagingSenderId: "970610938948",
+            appId: "1:970610938948:web:4e648ee001c60f34245811"
         };
 
-        // अपनी GitHub रिपॉजिटरी का नाम (फोटो के अनुसार 'prati'):
+        // यदि आपकी फाइलें 'prati' रिपॉजिटरी में हैं तो यहाँ "prati" रखें, वरना "pratiyogita-darpan-"
         const GITHUB_USER = "Govinda34";
         const REPO_NAME = "pratiyogita-darpan-";
         const DATA_FOLDER = "data";
@@ -90,37 +89,63 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
 
+        let isLoggingOut = false;
+
         // जांचें कि यूजर लॉगिन है या नहीं
         onAuthStateChanged(auth, (user) => {
+            if (isLoggingOut) return;
+
             const savedUser = localStorage.getItem("loggedUser");
-            if (!user || !savedUser) {
-                // बिना लॉगिन के सीधे खोलने पर index.html पर भेजें
-                window.location.href = "index.html";
+            if (!user && !savedUser) {
+                window.location.replace("index.html");
                 return;
             }
 
-            const uData = JSON.parse(savedUser);
-            document.getElementById("uName").textContent = uData.name;
-            document.getElementById("uId").textContent = uData.id;
-            document.getElementById("uEmail").textContent = uData.email;
+            let uData = null;
+            if (savedUser) {
+                try {
+                    uData = JSON.parse(savedUser);
+                } catch (e) {}
+            }
+
+            if (!uData && user) {
+                uData = {
+                    id: 1,
+                    name: user.displayName || user.email.split("@")[0],
+                    email: user.email
+                };
+            }
+
+            if (uData) {
+                document.getElementById("uName").textContent = uData.name;
+                document.getElementById("uId").textContent = uData.id;
+                document.getElementById("uEmail").textContent = uData.email;
+            }
 
             loadAllTestSets();
         });
 
         // Logout बटन
         document.getElementById("logoutBtn").addEventListener("click", async () => {
-            await signOut(auth);
+            isLoggingOut = true;
             localStorage.removeItem("loggedUser");
-            window.location.href = "index.html";
+            try {
+                await signOut(auth);
+            } catch (e) {}
+            window.location.replace("index.html");
         });
 
-        // विषयवार JSONL फाइलें लोड करें (फोटो जैसा कार्ड डिज़ाइन)
+        // विषयवार JSONL फाइलें लोड करें
+        let setsLoaded = false;
         async function loadAllTestSets() {
+            if (setsLoaded) return;
+            setsLoaded = true;
+
             const grid = document.getElementById("dynamicTestGrid");
             try {
                 const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/${DATA_FOLDER}`;
                 const res = await fetch(apiUrl);
-                if (!res.ok) throw new Error("GitHub से फाइल लिस्ट नहीं मिल सकी।");
+                if (!res.ok) throw new Error(`GitHub से फाइल लिस्ट नहीं मिल सकी (${REPO_NAME}/${DATA_FOLDER})।`);
 
                 const files = await res.json();
                 const jsonlFiles = files.filter(f => f.name.endsWith(".jsonl"));
