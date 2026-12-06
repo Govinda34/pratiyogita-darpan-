@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Welcome to CGTET CTET CGEXAM</title>
     <script>
-        // Agar user pehle se logged-in hai to page render hone se pehle hi dashboard par bhej dein
         (function () {
             try {
                 const cached = localStorage.getItem("loggedUser");
@@ -176,8 +175,13 @@
             cursor: pointer;
         }
 
-        .btn-google:hover {
+        .btn-google:hover:not(:disabled) {
             border-color: var(--accent);
+        }
+
+        .btn-google:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
         }
 
         .divider {
@@ -407,7 +411,13 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithRedirect,
+            getRedirectResult,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import { getDatabase, ref, get, set, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
         const firebaseConfig = {
@@ -437,6 +447,7 @@
             localStorage.setItem("theme", document.body.classList.contains("dark") ? "dark" : "light");
         });
 
+        const googleBtn = document.getElementById("googleBtn");
         const emailStep = document.getElementById("emailStep");
         const otpStep = document.getElementById("otpStep");
         const emailForm = document.getElementById("emailForm");
@@ -452,6 +463,7 @@
         let pendingEmail = "";
         let generatedOtp = "";
         let isRedirecting = false;
+        let handlingGoogleUser = false;
 
         function hasActiveLocalSession() {
             try {
@@ -473,7 +485,6 @@
             window.location.replace("dashboard.html");
         }
 
-        // Agar pehle se session hai to turant redirect karein (Back/bfcache par bhi)
         function enforceDashboardIfLoggedIn() {
             const existing = hasActiveLocalSession();
             if (existing) {
@@ -487,12 +498,14 @@
 
         window.addEventListener("pageshow", () => {
             isRedirecting = false;
+            googleBtn.disabled = false;
             enforceDashboardIfLoggedIn();
         });
 
         document.addEventListener("visibilitychange", () => {
             if (!document.hidden) {
                 isRedirecting = false;
+                googleBtn.disabled = false;
                 enforceDashboardIfLoggedIn();
             }
         });
@@ -552,11 +565,12 @@
             }
         }
 
-        // Firebase auth state check
-        onAuthStateChanged(auth, async (user) => {
-            if (isRedirecting) return;
-
-            if (user) {
+        async function completeGoogleSignIn(user) {
+            if (!user || !user.email || handlingGoogleUser || isRedirecting) return;
+            handlingGoogleUser = true;
+            statusMsg1.classList.remove("error-text");
+            statusMsg1.textContent = "Signing in...";
+            try {
                 const cached = hasActiveLocalSession();
                 if (cached && cached.email.toLowerCase() === user.email.toLowerCase() && cached.id) {
                     goDashboard(cached);
@@ -564,22 +578,43 @@
                 }
                 const u = await saveOrGetUser(user.email, user.displayName);
                 goDashboard(u);
+            } finally {
+                handlingGoogleUser = false;
             }
+        }
+
+        // Redirect se wapas aane par result check karein
+        getRedirectResult(auth)
+            .then(async (result) => {
+                if (result && result.user) {
+                    await completeGoogleSignIn(result.user);
+                }
+            })
+            .catch((err) => {
+                statusMsg1.classList.add("error-text");
+                statusMsg1.textContent = err.message || "Google sign-in failed.";
+                googleBtn.disabled = false;
+            });
+
+        // Firebase auth state check
+        onAuthStateChanged(auth, async (user) => {
+            if (isRedirecting || !user) return;
+            await completeGoogleSignIn(user);
         });
 
-        // Google Login
-        document.getElementById("googleBtn").addEventListener("click", async () => {
+        // Google Login (Redirect flow)
+        googleBtn.addEventListener("click", async () => {
             statusMsg1.classList.remove("error-text");
-            statusMsg1.textContent = "Signing in with Google...";
+            statusMsg1.textContent = "Redirecting to Google...";
+            googleBtn.disabled = true;
             try {
-                const res = await signInWithPopup(auth, provider);
-                const u = await saveOrGetUser(res.user.email, res.user.displayName);
-                goDashboard(u);
+                await signInWithRedirect(auth, provider);
             } catch (err) {
+                googleBtn.disabled = false;
                 statusMsg1.classList.add("error-text");
                 statusMsg1.textContent = err.code === "auth/user-cancelled"
                     ? "Sign-in cancelled. Try again."
-                    : err.message;
+                    : (err.message || "Unable to start Google sign-in.");
             }
         });
 
