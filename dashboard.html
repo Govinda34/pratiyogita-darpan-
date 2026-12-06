@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>मेगा टेस्ट सीरीज पोर्टल</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .user-strip {
+            background: #134e4a;
+            color: #ffffff;
+            padding: 8px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.84rem;
+        }
+        .id-pill {
+            background: #0f766e;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 700;
+            margin-left: 4px;
+        }
+        .btn-logout {
+            background: rgba(255,255,255,0.16);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.35);
+            padding: 4px 12px;
+            border-radius: 14px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <!-- लॉगिन यूजर की पहचान बार -->
+    <div class="user-strip">
+        <div>
+            👤 <strong id="uName">Loading...</strong>
+            <span class="id-pill">ID: #<span id="uId">-</span></span>
+            <div id="uEmail" style="font-size:0.74rem; opacity:0.85;"></div>
+        </div>
+        <button id="logoutBtn" class="btn-logout">Logout</button>
+    </div>
+
+    <!-- फोटो वाला मुख्य हेडर -->
+    <header class="home-header">
+        <h1>मेगा टेस्ट सीरीज पोर्टल</h1>
+        <p>विषयवार ऑनलाइन मॉक टेस्ट अभ्यास</p>
+    </header>
+
+    <main class="home-container">
+        <div class="instruction-card">
+            <h3>परीक्षा के मुख्य निर्देश</h3>
+            <ul>
+                <li>प्रत्येक सही उत्तर के लिए <strong>+1 अंक</strong> निर्धारित है।</li>
+                <li>इस परीक्षा में कोई <strong>ऋणात्मक अंकन (Negative Marking)</strong> नहीं है।</li>
+                <li>हर प्रश्न के लिए लगभग <strong>1 मिनट</strong> का समय निर्धारित किया गया है।</li>
+            </ul>
+        </div>
+
+        <h2 class="section-heading">विषयवार उपलब्ध टेस्ट सेट</h2>
+        <div id="dynamicTestGrid" class="test-cards-grid">
+            <p style="color:#64748b;">टेस्ट सेट लोड हो रहे हैं, कृपया प्रतीक्षा करें...</p>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        // वही Firebase Config यहाँ भी डालें:
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // अपनी GitHub रिपॉजिटरी का नाम (फोटो के अनुसार 'prati'):
+        const GITHUB_USER = "Govinda34";
+        const REPO_NAME = "pratiyogita-darpan-";
+        const DATA_FOLDER = "data";
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // जांचें कि यूजर लॉगिन है या नहीं
+        onAuthStateChanged(auth, (user) => {
+            const savedUser = localStorage.getItem("loggedUser");
+            if (!user || !savedUser) {
+                // बिना लॉगिन के सीधे खोलने पर index.html पर भेजें
+                window.location.href = "index.html";
+                return;
+            }
+
+            const uData = JSON.parse(savedUser);
+            document.getElementById("uName").textContent = uData.name;
+            document.getElementById("uId").textContent = uData.id;
+            document.getElementById("uEmail").textContent = uData.email;
+
+            loadAllTestSets();
+        });
+
+        // Logout बटन
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+            await signOut(auth);
+            localStorage.removeItem("loggedUser");
+            window.location.href = "index.html";
+        });
+
+        // विषयवार JSONL फाइलें लोड करें (फोटो जैसा कार्ड डिज़ाइन)
+        async function loadAllTestSets() {
+            const grid = document.getElementById("dynamicTestGrid");
+            try {
+                const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/${DATA_FOLDER}`;
+                const res = await fetch(apiUrl);
+                if (!res.ok) throw new Error("GitHub से फाइल लिस्ट नहीं मिल सकी।");
+
+                const files = await res.json();
+                const jsonlFiles = files.filter(f => f.name.endsWith(".jsonl"));
+
+                if (jsonlFiles.length === 0) {
+                    grid.innerHTML = "<p>अभी data/ फोल्डर में कोई .jsonl फाइल उपलब्ध नहीं है।</p>";
+                    return;
+                }
+
+                grid.innerHTML = "";
+
+                for (const file of jsonlFiles) {
+                    const fileRes = await fetch(`${DATA_FOLDER}/${file.name}`);
+                    const rawText = await fileRes.text();
+                    const lines = rawText.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+                    if (lines.length === 0) continue;
+
+                    let allSubjects = new Set();
+                    lines.forEach(line => {
+                        try {
+                            const obj = JSON.parse(line);
+                            if (obj.subject) allSubjects.add(obj.subject);
+                        } catch (e) {}
+                    });
+
+                    const subjArray = Array.from(allSubjects);
+                    const subjectTitle = subjArray.length > 0 ? subjArray.join(", ") : "सामान्य विषय";
+
+                    const cleanFileName = file.name
+                        .replace(".jsonl", "")
+                        .replace(/[_-]+/g, " ")
+                        .replace(/\b\w/g, char => char.toUpperCase());
+
+                    const totalQ = lines.length;
+                    const card = document.createElement("div");
+                    card.className = "quiz-card";
+                    card.innerHTML = `
+                        <div class="quiz-card-top">
+                            <span class="pill-badge">${subjectTitle}</span>
+                            <span class="time-text">${totalQ} प्रश्न · ${totalQ} मिनट</span>
+                        </div>
+                        <h3>${cleanFileName}</h3>
+                        <p>फाइल: ${file.name}</p>
+                        <a href="test.html?set=${encodeURIComponent(file.name)}&time=${totalQ}&title=${encodeURIComponent(subjectTitle + ' - ' + cleanFileName)}" class="btn-start">
+                            टेस्ट शुरू करें
+                        </a>
+                    `;
+                    grid.appendChild(card);
+                }
+            } catch (err) {
+                grid.innerHTML = `<div style="color:#dc2626;background:#fee2e2;padding:12px;border-radius:8px;">
+                    <strong>त्रुटि:</strong> ${err.message}
+                </div>`;
+            }
+        }
+    </script>
+</body>
+</html>
