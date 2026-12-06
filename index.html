@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CGTET / CTET मेगा टेस्ट सीरीज</title>
+    <title>CGTET / CTET ऑनलाइन मॉक टेस्ट पोर्टल</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="bg-light">
     <header class="home-header">
         <h1>मेगा टेस्ट सीरीज पोर्टल</h1>
-        <p>CGTET / CTET एवं प्रतियोगी परीक्षाओं के लिए ऑनलाइन अभ्यास</p>
+        <p>विषयवार ऑनलाइन मॉक टेस्ट अभ्यास</p>
     </header>
 
     <main class="home-container">
@@ -17,26 +17,106 @@
             <h3>परीक्षा के मुख्य निर्देश</h3>
             <ul>
                 <li>प्रत्येक सही उत्तर के लिए <strong>+1 अंक</strong> निर्धारित है।</li>
-                <li>इस टेस्ट में कोई <strong>ऋणात्मक अंकन (Negative Marking)</strong> नहीं है।</li>
-                <li>गणित के सूत्र, कथन-कूट और मिलान वाले प्रश्न मोबाइल स्क्रीन पर स्पष्ट दिखाई देंगे।</li>
+                <li>इस परीक्षा में कोई <strong>ऋणात्मक अंकन (Negative Marking)</strong> नहीं है।</li>
+                <li>हर प्रश्न के लिए लगभग <strong>1 मिनट</strong> का समय निर्धारित किया गया है।</li>
             </ul>
         </div>
 
-        <h2 class="section-heading">उपलब्ध टेस्ट सेट</h2>
-        <div class="test-cards-grid">
-            <!-- टेस्ट सेट 1 -->
-            <div class="quiz-card">
-                <div class="quiz-card-top">
-                    <span class="pill-badge">Paper 2</span>
-                    <span class="time-text">150 मिनट</span>
-                </div>
-                <h3>मेगा टेस्ट सीरीज - पेपर 2 (सेट 01)</h3>
-                <p>विषय: बाल विकास, हिन्दी, संस्कृत, गणित एवं विज्ञान, सामाजिक विज्ञान</p>
-                <a href="test.html?set=set1.jsonl&time=150&title=Mega Test Series - Set 01" class="btn-start">टेस्ट शुरू करें</a>
-            </div>
-
-            <!-- नया टेस्ट जोड़ने के लिए ऊपर वाले quiz-card को कॉपी करें और set1.jsonl को बदल दें -->
+        <h2 class="section-heading">विषयवार उपलब्ध टेस्ट सेट</h2>
+        
+        <!-- यहाँ सभी JSONL फाइलों के कार्ड अपने आप लोड होंगे -->
+        <div id="dynamicTestGrid" class="test-cards-grid">
+            <p style="color:#64748b;">टेस्ट सेट लोड हो रहे हैं, कृपया प्रतीक्षा करें...</p>
         </div>
     </main>
+
+    <script>
+        // अपनी GitHub डिटेल्स यहाँ भरें:
+        const GITHUB_USER = "Govinda34";      // अपना GitHub यूजरनेम लिखें
+        const REPO_NAME = "cgtet-mock-test";  // अपनी रिपॉजिटरी का नाम लिखें
+        const DATA_FOLDER = "data";
+
+        document.addEventListener("DOMContentLoaded", loadAllTestSets);
+
+        async function loadAllTestSets() {
+            const grid = document.getElementById("dynamicTestGrid");
+
+            try {
+                // GitHub API से data/ folder की सभी फाइलों की लिस्ट लाएं
+                const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/${DATA_FOLDER}`;
+                const res = await fetch(apiUrl);
+                
+                if (!res.ok) {
+                    throw new Error("GitHub से फाइल लिस्ट नहीं मिल सकी। कृपया यूजरनेम और रिपॉजिटरी नाम जांचें।");
+                }
+
+                const files = await res.json();
+                // केवल .jsonl फाइलों को फ़िल्टर करें
+                const jsonlFiles = files.filter(f => f.name.endsWith(".jsonl"));
+
+                if (jsonlFiles.length === 0) {
+                    grid.innerHTML = "<p>अभी data/ फोल्डर में कोई .jsonl फाइल उपलब्ध नहीं है।</p>";
+                    return;
+                }
+
+                grid.innerHTML = "";
+
+                for (const file of jsonlFiles) {
+                    // हर फाइल को पढ़कर उसका विषय और प्रश्नों की संख्या निकालें
+                    const fileRes = await fetch(`${DATA_FOLDER}/${file.name}`);
+                    const rawText = await fileRes.text();
+                    const lines = rawText.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+
+                    if (lines.length === 0) continue;
+
+                    let subjectTitle = "सामान्य विषय";
+                    let allSubjects = new Set();
+
+                    lines.forEach(line => {
+                        try {
+                            const obj = JSON.parse(line);
+                            if (obj.subject) allSubjects.add(obj.subject);
+                        } catch (e) {}
+                    });
+
+                    const subjArray = Array.from(allSubjects);
+                    if (subjArray.length === 1) {
+                        subjectTitle = subjArray[0];
+                    } else if (subjArray.length > 1) {
+                        subjectTitle = subjArray.join(", ");
+                    }
+
+                    // फाइल के नाम को सुंदर टाइटल में बदलें (जैसे ganit_set_1.jsonl -> Ganit Set 1)
+                    const cleanFileName = file.name
+                        .replace(".jsonl", "")
+                        .replace(/[_-]+/g, " ")
+                        .replace(/\b\w/g, char => char.toUpperCase());
+
+                    const totalQ = lines.length;
+                    const estimatedMins = totalQ; // प्रति प्रश्न 1 मिनट (आप इसे बदल भी सकते हैं)
+
+                    const card = document.createElement("div");
+                    card.className = "quiz-card";
+                    card.innerHTML = `
+                        <div class="quiz-card-top">
+                            <span class="pill-badge">${subjectTitle}</span>
+                            <span class="time-text">${totalQ} प्रश्न · ${estimatedMins} मिनट</span>
+                        </div>
+                        <h3>${cleanFileName}</h3>
+                        <p>फाइल: <code>${file.name}</code></p>
+                        <a href="test.html?set=${encodeURIComponent(file.name)}&time=${estimatedMins}&title=${encodeURIComponent(subjectTitle + ' - ' + cleanFileName)}" class="btn-start">
+                            टेस्ट शुरू करें
+                        </a>
+                    `;
+                    grid.appendChild(card);
+                }
+
+            } catch (err) {
+                grid.innerHTML = `<div style="color:#dc2626;background:#fee2e2;padding:12px;border-radius:8px;">
+                    <strong>त्रुटि:</strong> ${err.message}
+                </div>`;
+            }
+        }
+    </script>
 </body>
 </html>
