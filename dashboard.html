@@ -42,7 +42,7 @@
             <span class="id-pill">ID: #<span id="uId">-</span></span>
             <div id="uEmail" style="font-size:0.74rem; opacity:0.85;"></div>
         </div>
-        <button id="logoutBtn" class="btn-logout">Logout</button>
+        <button id="logoutBtn" class="btn-logout" type="button">Logout</button>
     </div>
 
     <!-- मुख्य हेडर -->
@@ -81,7 +81,7 @@
             appId: "1:970610938948:web:4e648ee001c60f34245811"
         };
 
-        // यदि आपकी फाइलें 'prati' रिपॉजिटरी में हैं तो यहाँ "prati" रखें, वरना "pratiyogita-darpan-"
+        // Agar aapki .jsonl files 'prati' repo mein hain to "prati" rakhein, warna "pratiyogita-darpan-"
         const GITHUB_USER = "Govinda34";
         const REPO_NAME = "pratiyogita-darpan-";
         const DATA_FOLDER = "data";
@@ -90,42 +90,81 @@
         const auth = getAuth(app);
 
         let isLoggingOut = false;
+        let setsLoaded = false;
+        let authSettled = false;
 
-        // जांचें कि यूजर लॉगिन है या नहीं
+        function readSavedUser() {
+            try {
+                const raw = localStorage.getItem("loggedUser");
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return parsed && parsed.email ? parsed : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function renderUserBar(uData) {
+            if (!uData || !uData.email) return;
+            const cleanName = (uData.name && String(uData.name).trim()) || uData.email.split("@")[0];
+            const cleanId = uData.id ?? "-";
+            document.getElementById("uName").textContent = cleanName;
+            document.getElementById("uId").textContent = cleanId;
+            document.getElementById("uEmail").textContent = uData.email;
+        }
+
+        // OTP login ya pehle se saved session turant render karein
+        const initialUser = readSavedUser();
+        if (initialUser) {
+            renderUserBar(initialUser);
+            loadAllTestSets();
+        }
+
+        // Firebase Auth state handle karein (Google login ke liye)
         onAuthStateChanged(auth, (user) => {
             if (isLoggingOut) return;
+            authSettled = true;
 
-            const savedUser = localStorage.getItem("loggedUser");
-            if (!user && !savedUser) {
-                window.location.replace("index.html");
+            const savedUser = readSavedUser();
+
+            if (user) {
+                const mergedUser = {
+                    id: savedUser?.id ?? 1,
+                    name: savedUser?.name || user.displayName || user.email.split("@")[0],
+                    email: user.email
+                };
+                localStorage.setItem("loggedUser", JSON.stringify(mergedUser));
+                renderUserBar(mergedUser);
+                loadAllTestSets();
                 return;
             }
 
-            let uData = null;
             if (savedUser) {
-                try {
-                    uData = JSON.parse(savedUser);
-                } catch (e) {}
+                renderUserBar(savedUser);
+                loadAllTestSets();
+                return;
             }
 
-            if (!uData && user) {
-                uData = {
-                    id: 1,
-                    name: user.displayName || user.email.split("@")[0],
-                    email: user.email
-                };
-            }
-
-            if (uData) {
-                document.getElementById("uName").textContent = uData.name;
-                document.getElementById("uId").textContent = uData.id;
-                document.getElementById("uEmail").textContent = uData.email;
-            }
-
-            loadAllTestSets();
+            // Thoda wait karein taaki browser tab/storage sync issue na aaye
+            setTimeout(() => {
+                if (!auth.currentUser && !readSavedUser() && !isLoggingOut) {
+                    window.location.replace("index.html");
+                }
+            }, 300);
         });
 
-        // Logout बटन
+        // Fallback agar auth callback mein deri ho par localStorage mein user ho
+        setTimeout(() => {
+            if (!authSettled && !isLoggingOut) {
+                const saved = readSavedUser();
+                if (saved) {
+                    renderUserBar(saved);
+                    loadAllTestSets();
+                }
+            }
+        }, 800);
+
+        // Logout button
         document.getElementById("logoutBtn").addEventListener("click", async () => {
             isLoggingOut = true;
             localStorage.removeItem("loggedUser");
@@ -135,47 +174,52 @@
             window.location.replace("index.html");
         });
 
-        // विषयवार JSONL फाइलें लोड करें
-        let setsLoaded = false;
         async function loadAllTestSets() {
             if (setsLoaded) return;
-            setsLoaded = true;
 
             const grid = document.getElementById("dynamicTestGrid");
             try {
                 const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/${DATA_FOLDER}`;
                 const res = await fetch(apiUrl);
-                if (!res.ok) throw new Error(`GitHub से फाइल लिस्ट नहीं मिल सकी (${REPO_NAME}/${DATA_FOLDER})।`);
+                if (!res.ok) {
+                    throw new Error(`GitHub se file list nahi mil saki (${REPO_NAME}/${DATA_FOLDER}).`);
+                }
 
                 const files = await res.json();
-                const jsonlFiles = files.filter(f => f.name.endsWith(".jsonl"));
+                const jsonlFiles = Array.isArray(files)
+                    ? files.filter(f => f.name && f.name.endsWith(".jsonl"))
+                    : [];
 
                 if (jsonlFiles.length === 0) {
-                    grid.innerHTML = "<p>अभी data/ फोल्डर में कोई .jsonl फाइल उपलब्ध नहीं है।</p>";
+                    grid.innerHTML = "<p>Abhi data/ folder mein koi .jsonl file uplabdh nahi hai.</p>";
+                    setsLoaded = true;
                     return;
                 }
 
-                grid.innerHTML = "";
+                const fragment = document.createDocumentFragment();
 
                 for (const file of jsonlFiles) {
-                    const fileRes = await fetch(`${DATA_FOLDER}/${file.name}`);
+                    const fileUrl = file.download_url || `${DATA_FOLDER}/${file.name}`;
+                    const fileRes = await fetch(fileUrl);
+                    if (!fileRes.ok) continue;
+
                     const rawText = await fileRes.text();
-                    const lines = rawText.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+                    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
                     if (lines.length === 0) continue;
 
-                    let allSubjects = new Set();
-                    lines.forEach(line => {
+                    const allSubjects = new Set();
+                    for (const line of lines) {
                         try {
                             const obj = JSON.parse(line);
-                            if (obj.subject) allSubjects.add(obj.subject);
+                            if (obj && obj.subject) allSubjects.add(obj.subject);
                         } catch (e) {}
-                    });
+                    }
 
                     const subjArray = Array.from(allSubjects);
                     const subjectTitle = subjArray.length > 0 ? subjArray.join(", ") : "सामान्य विषय";
 
                     const cleanFileName = file.name
-                        .replace(".jsonl", "")
+                        .replace(/\.jsonl$/i, "")
                         .replace(/[_-]+/g, " ")
                         .replace(/\b\w/g, char => char.toUpperCase());
 
@@ -193,8 +237,12 @@
                             टेस्ट शुरू करें
                         </a>
                     `;
-                    grid.appendChild(card);
+                    fragment.appendChild(card);
                 }
+
+                grid.innerHTML = "";
+                grid.appendChild(fragment);
+                setsLoaded = true;
             } catch (err) {
                 grid.innerHTML = `<div style="color:#dc2626;background:#fee2e2;padding:12px;border-radius:8px;">
                     <strong>त्रुटि:</strong> ${err.message}
