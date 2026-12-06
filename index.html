@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Welcome to CGTET CTET CGEXAM</title>
+    <script>
+        // Agar user pehle se logged-in hai to page render hone se pehle hi dashboard par bhej dein
+        (function () {
+            try {
+                const cached = localStorage.getItem("loggedUser");
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (parsed && parsed.email) {
+                        window.location.replace("dashboard.html");
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
     <style>
         :root {
             --bg-page: #eef5f2;
@@ -406,7 +420,6 @@
             appId: "1:970610938948:web:4e648ee001c60f34245811"
         };
 
-        // Optional: Agar aapne Apps Script / backend OTP sender banaya hai to uska URL yahan dalein
         const OTP_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbz3SgKJd0YauXRz8sYl7I6Xu1Zz-KXSVg4lr4HK1bf4ySMwq0h5b3jA7TxOZtZb9QMsJA/exec";
 
         const app = initializeApp(firebaseConfig);
@@ -439,6 +452,50 @@
         let pendingEmail = "";
         let generatedOtp = "";
         let isRedirecting = false;
+
+        function hasActiveLocalSession() {
+            try {
+                const cached = localStorage.getItem("loggedUser");
+                if (!cached) return null;
+                const parsed = JSON.parse(cached);
+                return parsed && parsed.email ? parsed : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function goDashboard(userData) {
+            if (isRedirecting) return;
+            isRedirecting = true;
+            if (userData) {
+                localStorage.setItem("loggedUser", JSON.stringify(userData));
+            }
+            window.location.replace("dashboard.html");
+        }
+
+        // Agar pehle se session hai to turant redirect karein (Back/bfcache par bhi)
+        function enforceDashboardIfLoggedIn() {
+            const existing = hasActiveLocalSession();
+            if (existing) {
+                goDashboard(existing);
+                return true;
+            }
+            return false;
+        }
+
+        enforceDashboardIfLoggedIn();
+
+        window.addEventListener("pageshow", () => {
+            isRedirecting = false;
+            enforceDashboardIfLoggedIn();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) {
+                isRedirecting = false;
+                enforceDashboardIfLoggedIn();
+            }
+        });
 
         function showToast(msg) {
             toastBanner.textContent = msg;
@@ -495,25 +552,15 @@
             }
         }
 
-        function goDashboard(userData) {
-            if (isRedirecting) return;
-            isRedirecting = true;
-            localStorage.setItem("loggedUser", JSON.stringify(userData));
-            window.location.replace("dashboard.html");
-        }
-
-        // Already logged-in check
+        // Firebase auth state check
         onAuthStateChanged(auth, async (user) => {
-            if (user && !isRedirecting) {
-                const cached = localStorage.getItem("loggedUser");
-                if (cached) {
-                    try {
-                        const parsed = JSON.parse(cached);
-                        if (parsed && parsed.email === user.email && parsed.id) {
-                            goDashboard(parsed);
-                            return;
-                        }
-                    } catch (e) {}
+            if (isRedirecting) return;
+
+            if (user) {
+                const cached = hasActiveLocalSession();
+                if (cached && cached.email.toLowerCase() === user.email.toLowerCase() && cached.id) {
+                    goDashboard(cached);
+                    return;
                 }
                 const u = await saveOrGetUser(user.email, user.displayName);
                 goDashboard(u);
@@ -550,13 +597,12 @@
                 if (OTP_ENDPOINT_URL) {
                     const resp = await fetch(OTP_ENDPOINT_URL, {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
                         body: JSON.stringify({ email, code: generatedOtp })
                     });
                     if (!resp.ok) throw new Error("Failed to send code");
                     showToast(`Code sent — Check ${email} for a 6-digit code.`);
                 } else {
-                    // Demo/Local mode when no backend mail endpoint is connected
                     showToast(`Code sent — Check ${email} for a 6-digit code. (Code: ${generatedOtp})`);
                 }
 
