@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>परीक्षा परिणाम एवं विश्लेषण</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+</head>
+<body class="bg-light">
+    <header class="home-header">
+        <h1 id="resExamTitle">परीक्षा परिणाम</h1>
+        <a href="index.html" class="btn-home-link">होम पेज पर वापस जाएं</a>
+    </header>
+
+    <main class="home-container">
+        <div class="score-grid">
+            <div class="score-tile">
+                <span>कुल प्राप्तांक</span>
+                <strong id="totalScore">0 / 0</strong>
+            </div>
+            <div class="score-tile green">
+                <span>सही उत्तर</span>
+                <strong id="correctCount">0</strong>
+            </div>
+            <div class="score-tile red">
+                <span>गलत उत्तर</span>
+                <strong id="incorrectCount">0</strong>
+            </div>
+            <div class="score-tile">
+                <span>छोड़े गए</span>
+                <strong id="unattemptedCount">0</strong>
+            </div>
+            <div class="score-tile">
+                <span>सटीकता</span>
+                <strong id="accuracyRate">0%</strong>
+            </div>
+        </div>
+
+        <div class="instruction-card">
+            <h3>विषयवार प्रदर्शन</h3>
+            <div class="table-scroll">
+                <table class="match-table">
+                    <thead>
+                        <tr>
+                            <th>विषय</th>
+                            <th>कुल प्रश्न</th>
+                            <th>सही</th>
+                            <th>गलत</th>
+                            <th>छोड़े गए</th>
+                        </tr>
+                    </thead>
+                    <tbody id="subjectBreakdownBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="instruction-card">
+            <div class="filter-bar">
+                <h3>विस्तृत हल एवं व्याख्या</h3>
+                <div class="filter-pills">
+                    <button class="f-pill active" data-filter="all">सभी</button>
+                    <button class="f-pill" data-filter="correct">सही</button>
+                    <button class="f-pill" data-filter="incorrect">गलत</button>
+                    <button class="f-pill" data-filter="unattempted">छोड़े गए</button>
+                </div>
+            </div>
+            <div id="solutionsContainer"></div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
