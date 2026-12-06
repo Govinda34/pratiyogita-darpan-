@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>लॉगिन - मेगा टेस्ट सीरीज पोर्टल</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+        }
+        .login-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 390px;
+            border-radius: 20px;
+            padding: 32px 24px;
+            text-align: center;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+        }
+        .login-badge {
+            width: 64px;
+            height: 64px;
+            background: #ccfbf1;
+            color: #0f766e;
+            font-weight: 800;
+            font-size: 1.4rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+        .login-card h1 {
+            font-size: 1.35rem;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+        .login-card p {
+            font-size: 0.9rem;
+            color: #64748b;
+            line-height: 1.5;
+            margin-bottom: 24px;
+        }
+        .btn-google {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: #ffffff;
+            color: #1f2937;
+            border: 1.5px solid #cbd5e1;
+            padding: 13px 18px;
+            border-radius: 30px;
+            font-size: 0.98rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .btn-google:hover {
+            background: #f8fafc;
+            border-color: #0f766e;
+        }
+        .btn-google:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .status-msg {
+            margin-top: 16px;
+            font-size: 0.86rem;
+            font-weight: 500;
+            min-height: 22px;
+            color: #0f766e;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <div class="login-badge">CG</div>
+        <h1>मेगा टेस्ट सीरीज पोर्टल</h1>
+        <p>विषयवार ऑनलाइन मॉक टेस्ट देने के लिए अपने Gmail अकाउंट से लॉगिन या साइन-अप करें।</p>
+
+        <button id="googleLoginBtn" class="btn-google">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="22" height="22" alt="Google">
+            <span>Gmail से लॉगिन करें</span>
+        </button>
+
+        <div id="statusMsg" class="status-msg"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getDatabase, ref, get, set, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+        // अपनी Firebase Project Config यहाँ डालें:
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        const provider = new GoogleAuthProvider();
+
+        const loginBtn = document.getElementById("googleLoginBtn");
+        const statusMsg = document.getElementById("statusMsg");
+
+        function emailToKey(email) {
+            return email.toLowerCase().replace(/\./g, "_");
+        }
+
+        // Firebase JSON Database में 1, 2, 3... ID के साथ यूजर सेव करें
+        async function saveOrGetUser(user) {
+            const email = user.email;
+            const name = user.displayName || email.split("@")[0];
+            const safeEmailKey = emailToKey(email);
+
+            const emailLookupRef = ref(db, `email_index/${safeEmailKey}`);
+            const snapshot = await get(emailLookupRef);
+
+            let userData;
+
+            if (snapshot.exists()) {
+                const existingId = snapshot.val().id;
+                const userSnap = await get(ref(db, `users/${existingId}`));
+                userData = userSnap.val();
+            } else {
+                const counterRef = ref(db, "user_counter");
+                const txResult = await runTransaction(counterRef, (curr) => (curr || 0) + 1);
+                const newId = txResult.snapshot.val();
+
+                userData = {
+                    id: newId,
+                    name: name,
+                    email: email,
+                    joinedAt: new Date().toISOString()
+                };
+
+                await set(ref(db, `users/${newId}`), userData);
+                await set(emailLookupRef, { id: newId, name: name });
+            }
+
+            localStorage.setItem("loggedUser", JSON.stringify(userData));
+            return userData;
+        }
+
+        // यदि यूजर पहले से लॉगिन है तो सीधे टेस्ट सीरीज पेज पर भेजें
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                statusMsg.textContent = "आप पहले से लॉगिन हैं, टेस्ट सीरीज खुल रही है...";
+                await saveOrGetUser(user);
+                window.location.href = "dashboard.html";
+            }
+        });
+
+        // Gmail लॉगिन बटन क्लिक
+        loginBtn.addEventListener("click", async () => {
+            loginBtn.disabled = true;
+            statusMsg.style.color = "#0f766e";
+            statusMsg.textContent = "Google से जुड़ रहा है...";
+
+            try {
+                const result = await signInWithPopup(auth, provider);
+                statusMsg.textContent = "आपका नाम और Gmail सुरक्षित किया जा रहा है...";
+                await saveOrGetUser(result.user);
+                statusMsg.textContent = "सफल! टेस्ट सीरीज पेज खुल रहा है...";
+                window.location.href = "dashboard.html";
+            } catch (err) {
+                console.error(err);
+                statusMsg.style.color = "#dc2626";
+                statusMsg.textContent = "लॉगिन विफल: " + err.message;
+                loginBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
