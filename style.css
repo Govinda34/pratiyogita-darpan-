@@ -1,0 +1,476 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Noto Sans Devanagari, sans-serif;
+}
+
+body.bg-light {
+    background: #f5f7f8;
+    color: #1e293b;
+}
+
+/* होम एवं रिज़ल्ट हेडर */
+.home-header {
+    background: #0f766e;
+    color: #fff;
+    padding: 18px 16px;
+    text-align: center;
+}
+.home-header h1 { font-size: 1.35rem; }
+.home-header p { font-size: 0.9rem; opacity: 0.9; margin-top: 4px; }
+.btn-home-link {
+    display: inline-block;
+    margin-top: 10px;
+    color: #fff;
+    border: 1px solid #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-size: 0.85rem;
+}
+
+.home-container {
+    max-width: 900px;
+    margin: 16px auto;
+    padding: 0 14px;
+}
+
+.instruction-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid #e2e8f0;
+}
+.instruction-card h3 { margin-bottom: 10px; font-size: 1.05rem; }
+.instruction-card ul { margin-left: 18px; line-height: 1.6; font-size: 0.92rem; }
+
+.section-heading { font-size: 1.1rem; margin: 14px 0 10px; }
+.test-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+}
+.quiz-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+}
+.quiz-card-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.pill-badge {
+    background: #ccfbf1;
+    color: #0f766e;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.time-text { font-size: 0.85rem; color: #64748b; }
+.quiz-card h3 { font-size: 1.05rem; margin-bottom: 6px; }
+.quiz-card p { font-size: 0.88rem; color: #475569; margin-bottom: 14px; }
+.btn-start {
+    display: block;
+    text-align: center;
+    background: #111827;
+    color: #fff;
+    padding: 11px;
+    border-radius: 24px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+/* ================= परीक्षा स्क्रीन (स्क्रीनशॉट जैसा UI) ================= */
+body.exam-screen {
+    background: #f8fafc;
+    color: #111827;
+    padding-bottom: 125px;
+}
+
+.top-bar {
+    background: #fff;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+.top-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.logo-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #0f766e;
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.exam-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    max-width: 115px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.cloud-badge {
+    background: #ecfdf5;
+    color: #059669;
+    padding: 4px 8px;
+    border-radius: 50%;
+    font-size: 0.8rem;
+}
+.timer-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #e2e8f0;
+    padding: 4px 10px;
+    border-radius: 20px;
+    line-height: 1.1;
+}
+.timer-pill small { display: block; font-size: 0.68rem; color: #64748b; }
+.timer-pill strong { font-size: 0.82rem; color: #111827; }
+.btn-finish {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+/* प्रोग्रेस बार */
+.progress-track {
+    width: 100%;
+    height: 4px;
+    background: #e2e8f0;
+}
+.progress-fill {
+    height: 100%;
+    background: #0f766e;
+    transition: width 0.3s ease;
+}
+
+/* प्रश्न कार्ड */
+.question-wrapper {
+    max-width: 720px;
+    margin: 14px auto;
+    padding: 0 12px;
+}
+.q-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+.q-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.q-num-box {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    font-size: 0.9rem;
+    min-width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.q-meta-info {
+    font-size: 0.85rem;
+    color: #64748b;
+    padding-top: 2px;
+}
+.q-body-text {
+    font-size: 1.02rem;
+    font-weight: 600;
+    line-height: 1.65;
+    color: #111827;
+    margin-bottom: 18px;
+    white-space: pre-line;
+}
+
+/* मिलान वाली टेबल (सूची-I और सूची-II) */
+.q-body-text table, .match-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 0.94rem;
+    font-weight: 500;
+}
+.q-body-text th, .q-body-text td, .match-table th, .match-table td {
+    border: 1px solid #e2e8f0;
+    padding: 9px 10px;
+    text-align: left;
+}
+.q-body-text th, .match-table th {
+    background: #f1f5f9;
+    font-weight: 700;
+}
+
+/* विकल्प कार्ड A, B, C, D */
+.options-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.opt-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.opt-letter {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.opt-text {
+    font-size: 0.98rem;
+    color: #1f2937;
+    font-weight: 500;
+}
+/* चुने जाने पर हरा कार्ड (स्क्रीनशॉट जैसा) */
+.opt-card.selected {
+    background: #e6f4f1;
+    border-color: #0f766e;
+}
+.opt-card.selected .opt-letter {
+    background: #0f766e;
+    color: #fff;
+}
+
+/* निचला फिक्स्ड बार */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+    padding: 8px 14px 12px;
+    z-index: 25;
+}
+.bottom-tools {
+    max-width: 720px;
+    margin: 0 auto 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.palette-trigger {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.mark-trigger {
+    background: transparent;
+    border: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+.mark-trigger.marked {
+    background: #fef3c7;
+    color: #b45309;
+}
+.bottom-buttons {
+    max-width: 720px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.nav-btn {
+    padding: 12px;
+    border-radius: 26px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-prev {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    color: #111827;
+}
+.btn-next {
+    background: #111827;
+    border: 1px solid #111827;
+    color: #fff;
+}
+
+/* 'Your paper' पॉप-अप ड्रॉअर */
+.drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 50;
+    display: flex;
+    align-items: flex-end;
+}
+.drawer-overlay.hidden { display: none; }
+.palette-drawer {
+    background: #fff;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    border-radius: 20px 20px 0 0;
+    padding: 18px 16px 24px;
+    max-height: 75vh;
+    overflow-y: auto;
+}
+.drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+.close-drawer {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+.status-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    color: #475569;
+}
+.status-item { display: flex; align-items: center; gap: 6px; }
+.st-box {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    display: inline-block;
+}
+.st-answered, .grid-answered { background: #0f766e; color: #fff; }
+.st-not-answered, .grid-not-answered { background: #ffe4e6; border: 1px solid #fda4af; color: #1e293b; }
+.st-not-visited, .grid-not-visited { background: #fff; border: 1px dashed #cbd5e1; color: #475569; }
+.st-review, .grid-review { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; }
+.st-current { border: 2px solid #111827; background: #fff; }
+
+.drawer-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+}
+.grid-num {
+    padding: 11px 0;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    text-align: center;
+}
+.grid-num.current { outline: 2px solid #111827; }
+
+/* रिज़ल्ट पेज स्टाइल्स */
+.score-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.score-tile {
+    background: #fff;
+    padding: 14px;
+    border-radius: 12px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+}
+.score-tile span { display: block; font-size: 0.82rem; color: #64748b; }
+.score-tile strong { font-size: 1.35rem; margin-top: 4px; display: block; }
+.score-tile.green strong { color: #0f766e; }
+.score-tile.red strong { color: #dc2626; }
+
+.filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.f-pill {
+    padding: 5px 12px;
+    border-radius: 16px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+.f-pill.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+
+.sol-item {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+.sol-choice {
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin: 6px 0;
+    background: #f8fafc;
+    font-size: 0.92rem;
+}
+.sol-choice.correct-ans { background: #dcfce7; border-left: 4px solid #16a34a; font-weight: 600; }
+.sol-choice.wrong-ans { background: #fee2e2; border-left: 4px solid #dc2626; }
+.exp-note {
+    background: #fefce8;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 8px;
+    font-size: 0.9rem;
+}
