@@ -30,6 +30,7 @@
         .explanation-text {
             font-size: 0.95rem;
             color: #1f2937;
+            white-space: pre-line;
         }
     </style>
 </head>
@@ -136,15 +137,23 @@
             let isRedirectingToResult = false;
 
             function getActiveQuestions() {
-                if (Array.isArray(window.questions)) return window.questions;
-                if (Array.isArray(window.activeQuestions)) return window.activeQuestions;
-                if (Array.isArray(window.selectedQuestions)) return window.selectedQuestions;
+                const candidates = [
+                    window.questions,
+                    window.activeQuestions,
+                    window.selectedQuestions,
+                    window.examQuestions,
+                    window.testQuestions
+                ];
+                for (const arr of candidates) {
+                    if (Array.isArray(arr) && arr.length > 0) return arr;
+                }
                 return [];
             }
 
             function getCurrentIndex() {
                 if (typeof window.currentIndex === "number") return window.currentIndex;
                 if (typeof window.currentQuestionIndex === "number") return window.currentQuestionIndex;
+                if (typeof window.qIndex === "number") return window.qIndex;
                 const counterText = qCounterText?.textContent || "";
                 const match = counterText.match(/Question\s+(\d+)\s+of\s+(\d+)/i);
                 return match ? Math.max(0, parseInt(match[1], 10) - 1) : 0;
@@ -171,39 +180,89 @@
                 }
             }
 
+            function extractExplanationFromQuestion(q) {
+                if (!q || typeof q !== "object") return "";
+                const raw =
+                    q.explanation ??
+                    q.vyakhya ??
+                    q.explain ??
+                    q.solution ??
+                    q.exp ??
+                    q.rationale ??
+                    q.note ??
+                    q.details?.explanation ??
+                    q.meta?.explanation ??
+                    "";
+
+                if (typeof raw === "string") return raw.trim();
+                if (raw && typeof raw === "object") {
+                    return String(raw.hi || raw.text || raw.content || "").trim();
+                }
+                return "";
+            }
+
+            function extractCorrectAnswerFromQuestion(q) {
+                if (!q || typeof q !== "object") return "";
+                const ans =
+                    q.answer ??
+                    q.correctAnswer ??
+                    q.correct ??
+                    q.correctOption ??
+                    q.ans ??
+                    "";
+                if (typeof ans === "string" || typeof ans === "number") {
+                    return String(ans).trim();
+                }
+                return "";
+            }
+
+            function hasSelectedOption() {
+                const checkedRadio = document.querySelector('#optionsList input[type="radio"]:checked');
+                if (checkedRadio) return true;
+
+                const markedEl = document.querySelector(
+                    '#optionsList .selected, #optionsList .active, #optionsList .chosen, #optionsList .picked, #optionsList [aria-checked="true"]'
+                );
+                if (markedEl) return true;
+
+                const items = Array.from(document.querySelectorAll("#optionsList > *"));
+                return items.some((el) => {
+                    const cls = (el.className || "").toLowerCase();
+                    if (cls.includes("selected") || cls.includes("active") || cls.includes("correct") || cls.includes("wrong") || cls.includes("incorrect")) {
+                        return true;
+                    }
+                    const bg = getComputedStyle(el).backgroundColor;
+                    return bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent" && bg !== "rgb(255, 255, 255)";
+                });
+            }
+
             function showExplanationForCurrentQuestion() {
                 if (!explanationBox || !explanationText || !explanationStatus) return;
-                const qs = getActiveQuestions();
-                const idx = getCurrentIndex();
-                const q = qs[idx];
 
-                const selectedOption = document.querySelector(
-                    '#optionsList input[type="radio"]:checked, #optionsList .selected, #optionsList .active, #optionsList [aria-checked="true"]'
-                );
-
-                if (!selectedOption) {
+                if (!hasSelectedOption()) {
                     explanationBox.classList.add("hidden");
                     return;
                 }
 
-                const exp =
-                    q?.explanation ||
-                    q?.solution ||
-                    q?.exp ||
-                    q?.rationale ||
-                    "इस प्रश्न के लिए व्याख्या उपलब्ध नहीं है।";
+                const qs = getActiveQuestions();
+                const idx = getCurrentIndex();
+                const q = qs[idx];
 
-                const correctAns =
-                    q?.answer ??
-                    q?.correctAnswer ??
-                    q?.correct ??
-                    q?.correctOption ??
-                    "";
+                let exp = extractExplanationFromQuestion(q);
+                const correctAns = extractCorrectAnswerFromQuestion(q);
+
+                if (!exp) {
+                    const cardExp = document.querySelector(".q-card .explanation, .q-card [class*='explanation'], .q-card [class*='vyakhya']");
+                    if (cardExp && cardExp !== explanationBox) {
+                        exp = (cardExp.textContent || "").trim();
+                    }
+                }
 
                 explanationStatus.textContent = correctAns !== ""
                     ? `सही उत्तर: ${correctAns} — व्याख्या`
-                    : "सही व्याख्या";
-                explanationText.textContent = exp;
+                    : "सही उत्तर एवं व्याख्या";
+
+                explanationText.textContent = exp || "इस प्रश्न के लिए व्याख्या उपलब्ध नहीं है।";
                 explanationBox.classList.remove("hidden");
 
                 if (typeof renderMathInElement === "function") {
@@ -217,11 +276,93 @@
                 }
             }
 
-            function goToResultPage() {
+            function savePartialAttemptFallback() {
+                try {
+                    const qs = getActiveQuestions();
+                    const total = qs.length || getTotalQuestions();
+                    const answersObj =
+                        window.userAnswers ||
+                        window.answers ||
+                        window.selectedAnswers ||
+                        null;
+
+                    let answeredCount = 0;
+                    let correctCount = 0;
+                    let incorrectCount = 0;
+
+                    if (answersObj && typeof answersObj === "object") {
+                        qs.forEach((q, i) => {
+                            const userAns = Array.isArray(answersObj)
+                                ? answersObj[i]
+                                : (answersObj[i] ?? answersObj[q?.id] ?? answersObj[q?.qno]);
+
+                            if (userAns !== undefined && userAns !== null && String(userAns).trim() !== "") {
+                                answeredCount++;
+                                const rightAns = extractCorrectAnswerFromQuestion(q);
+                                if (rightAns !== "") {
+                                    if (String(userAns).trim().toLowerCase() === rightAns.toLowerCase()) {
+                                        correctCount++;
+                                    } else {
+                                        incorrectCount++;
+                                    }
+                                }
+                            }
+                        });
+                    } else {
+                        answeredCount = parseInt(document.getElementById("cntAnswered")?.textContent || "0", 10) || 0;
+                    }
+
+                    const unattemptedCount = Math.max(0, total - answeredCount);
+                    const partialResult = {
+                        finishedEarly: true,
+                        finishedAt: new Date().toISOString(),
+                        totalQuestions: total,
+                        answered: answeredCount,
+                        correct: correctCount,
+                        incorrect: incorrectCount,
+                        unattempted: unattemptedCount
+                    };
+
+                    sessionStorage.setItem("examCompleted", "true");
+                    sessionStorage.setItem("latestExamResult", JSON.stringify(partialResult));
+                } catch (e) {}
+            }
+
+            function triggerFinishAndRedirect(fromFinishButton) {
                 if (isRedirectingToResult) return;
+
+                // यदि यूज़र ने ऊपर वाला Finish बटन दबाया है, तो पहले app.js के अपने finish/submit handler को चलने दें
+                if (fromFinishButton && !finishBtn.dataset.fallbackTriggered) {
+                    finishBtn.dataset.fallbackTriggered = "1";
+                    savePartialAttemptFallback();
+
+                    const possibleHandlers = [
+                        window.finishExam,
+                        window.submitExam,
+                        window.submitTest,
+                        window.endExam,
+                        window.completeTest
+                    ];
+                    for (const fn of possibleHandlers) {
+                        if (typeof fn === "function") {
+                            try {
+                                fn();
+                            } catch (e) {}
+                        }
+                    }
+
+                    // यदि app.js ने 350ms के भीतर स्वयं redirect नहीं किया, तो सुरक्षित रूप से result.html पर ले जाएँ
+                    setTimeout(function () {
+                        if (!isRedirectingToResult && !location.pathname.endsWith("result.html")) {
+                            isRedirectingToResult = true;
+                            window.location.replace("result.html");
+                        }
+                    }, 350);
+                    return;
+                }
+
                 isRedirectingToResult = true;
-                sessionStorage.setItem("examCompleted", "true");
-                // replace() का उपयोग करने से back दबाने पर वापस exam.html नहीं आता
+                savePartialAttemptFallback();
                 window.location.replace("result.html");
             }
 
@@ -230,41 +371,57 @@
                     if (nextBtn.dataset.mode === "finish") {
                         e.preventDefault();
                         e.stopImmediatePropagation();
-                        goToResultPage();
+                        triggerFinishAndRedirect(false);
                     }
                 }, true);
             }
 
             if (finishBtn) {
-                finishBtn.addEventListener("click", function (e) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    goToResultPage();
-                }, true);
+                finishBtn.addEventListener("click", function () {
+                    triggerFinishAndRedirect(true);
+                });
             }
 
             if (optionsList) {
                 optionsList.addEventListener("click", function () {
-                    setTimeout(showExplanationForCurrentQuestion, 30);
+                    setTimeout(showExplanationForCurrentQuestion, 40);
                 });
                 optionsList.addEventListener("change", function () {
-                    setTimeout(showExplanationForCurrentQuestion, 30);
+                    setTimeout(showExplanationForCurrentQuestion, 40);
+                });
+            }
+
+            const qCard = document.querySelector(".q-card");
+            if (qCard) {
+                const cardObserver = new MutationObserver(function () {
+                    syncNextOrFinishButton();
+                    showExplanationForCurrentQuestion();
+                });
+                cardObserver.observe(qCard, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["class", "aria-checked"]
                 });
             }
 
             if (qCounterText) {
-                const observer = new MutationObserver(function () {
+                const counterObserver = new MutationObserver(function () {
                     syncNextOrFinishButton();
                     showExplanationForCurrentQuestion();
                 });
-                observer.observe(qCounterText, { childList: true, characterData: true, subtree: true });
+                counterObserver.observe(qCounterText, {
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                });
             }
 
             window.addEventListener("load", function () {
                 setTimeout(function () {
                     syncNextOrFinishButton();
                     showExplanationForCurrentQuestion();
-                }, 200);
+                }, 250);
             });
         })();
     </script>
