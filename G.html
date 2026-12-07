@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to CGTET CTET CGEXAM</title>
+    <script>
+        // Agar user pehle se logged-in hai to page render hone se pehle hi dashboard par bhej dein
+        (function () {
+            try {
+                const cached = localStorage.getItem("loggedUser");
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (parsed && parsed.email) {
+                        window.location.replace("dashboard.html");
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        :root {
+            --bg-page: #eef5f2;
+            --bg-top: #dcebe4;
+            --card-bg: #ffffff;
+            --text-main: #111827;
+            --text-muted: #4b5563;
+            --border-color: #d1d5db;
+            --accent: #0f6e5c;
+            --accent-hover: #0b5748;
+            --input-bg: #ffffff;
+            --pill-bg: rgba(255, 255, 255, 0.75);
+        }
+
+        body.dark {
+            --bg-page: #0b1714;
+            --bg-top: #10241f;
+            --card-bg: #132923;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-color: #26463d;
+            --accent: #14967e;
+            --accent-hover: #0f7663;
+            --input-bg: #0e1f1a;
+            --pill-bg: rgba(19, 41, 35, 0.85);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-page) 45%, var(--bg-page) 100%);
+            color: var(--text-main);
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        .top-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: var(--bg-top);
+            backdrop-filter: blur(8px);
+        }
+
+        .brand-mini {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 72%;
+        }
+
+        .brand-mini img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--pill-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 4px 8px;
+            cursor: pointer;
+            color: var(--text-main);
+            font-size: 0.85rem;
+        }
+
+        .container {
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 12px 16px 36px;
+        }
+
+        .hero {
+            margin-bottom: 18px;
+        }
+
+        .hero-logo {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--card-bg);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 14px;
+        }
+
+        .hero h1 {
+            font-size: 1.75rem;
+            line-height: 1.2;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .hero p {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+        }
+
+        .auth-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 22px 18px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-title {
+            text-align: center;
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .card-subtitle {
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+            margin-bottom: 18px;
+        }
+
+        .btn-google {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 11px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-size: 0.94rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-google:hover {
+            border-color: var(--accent);
+        }
+
+        .divider {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin: 16px 0;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .field-label .req {
+            color: #dc2626;
+        }
+
+        .email-input {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-color);
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        .email-input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* 6-Digit OTP Screen */
+        .otp-boxes {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            margin: 10px 0 14px;
+        }
+
+        .otp-box {
+            width: 100%;
+            height: 46px;
+            text-align: center;
+            font-size: 1.15rem;
+            font-weight: 700;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-color);
+            background: var(--input-bg);
+            color: var(--text-main);
+            outline: none;
+        }
+
+        .otp-box:focus {
+            border-color: var(--accent);
+        }
+
+        .sent-note {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .otp-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+            font-size: 0.83rem;
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.83rem;
+            font-weight: 500;
+        }
+
+        .link-btn:hover {
+            color: var(--text-main);
+        }
+
+        .toast-banner {
+            position: fixed;
+            top: 56px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 32px);
+            max-width: 408px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+            font-size: 0.84rem;
+            z-index: 50;
+            display: none;
+        }
+
+        .toast-banner.show {
+            display: block;
+        }
+
+        .status-text {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 0.84rem;
+            min-height: 20px;
+            color: var(--accent);
+        }
+
+        .error-text {
+            color: #dc2626 !important;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-header">
+        <div class="brand-mini">
+            <img id="miniLogo" src="https://ui-avatars.com/api/?name=CG&background=0f6e5c&color=fff&bold=true" alt="Logo">
+            <span>CGTET CTET CGEXAM ...</span>
+        </div>
+        <button id="themeToggle" class="theme-toggle" type="button" title="Toggle theme">
+            <span>🌙</span>
+            <span>☀️</span>
+        </button>
+    </header>
+
+    <div id="toastBanner" class="toast-banner"></div>
+
+    <main class="container">
+        <section class="hero">
+            <img id="heroLogo" class="hero-logo" src="https://ui-avatars.com/api/?name=CG&background=0f6e5c&color=fff&size=128&bold=true" alt="CGTET CTET CGEXAM">
+            <h1>Welcome to CGTET CTET CGEXAM </h1>
+            <p>Sign in to take your tests and see your progress.</p>
+        </section>
+
+        <!-- Step 1: Google + Email Input -->
+        <section id="emailStep" class="auth-card">
+            <h2 class="card-title">Enter your email</h2>
+            <p class="card-subtitle">Continue with Google, or we will email a 6-digit code. No password.</p>
+
+            <button id="googleBtn" class="btn-google" type="button">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18" height="18" alt="Google">
+                <span>Continue with Google</span>
+            </button>
+
+            <div class="divider">or continue with email</div>
+
+            <form id="emailForm">
+                <label class="field-label" for="emailInput">Email <span class="req">*</span></label>
+                <input id="emailInput" class="email-input" type="email" placeholder="you@college.edu" required autocomplete="email">
+
+                <button id="sendCodeBtn" class="btn-primary" type="submit">
+                    <span id="sendCodeLabel">→ Continue</span>
+                </button>
+            </form>
+
+            <div id="statusMsg1" class="status-text"></div>
+        </section>
+
+        <!-- Step 2: 6-Digit One-Time Code -->
+        <section id="otpStep" class="auth-card hidden">
+            <h2 class="card-title">Enter your code</h2>
+            <p class="card-subtitle">Check your inbox for a 6-digit code. Keep this tab open.</p>
+
+            <label class="field-label">One-time code <span class="req">*</span></label>
+            <div class="otp-boxes" id="otpBoxes">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 1">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5">
+                <input class="otp-box" type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6">
+            </div>
+
+            <div class="sent-note">Sent to <strong id="sentEmailDisplay"></strong></div>
+
+            <button id="verifyOtpBtn" class="btn-primary" type="button">
+                <span>✓ Verify and continue</span>
+            </button>
+
+            <div class="otp-actions">
+                <button id="resendCodeBtn" class="link-btn" type="button">↻ Resend code</button>
+                <button id="changeEmailBtn" class="link-btn" type="button">← Use a different email</button>
+            </div>
+
+            <div id="statusMsg2" class="status-text"></div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getDatabase, ref, get, set, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBtVuqLeAt5CqleKszVlXg6Tqpm0mhf0UA",
+            authDomain: "achait.firebaseapp.com",
+            databaseURL: "https://achait-default-rtdb.firebaseio.com",
+            projectId: "achait",
+            storageBucket: "achait.firebasestorage.app",
+            messagingSenderId: "970610938948",
+            appId: "1:970610938948:web:4e648ee001c60f34245811"
+        };
+
+        const OTP_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbz3SgKJd0YauXRz8sYl7I6Xu1Zz-KXSVg4lr4HK1bf4ySMwq0h5b3jA7TxOZtZb9QMsJA/exec";
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        const provider = new GoogleAuthProvider();
+
+        // Theme toggle
+        const themeBtn = document.getElementById("themeToggle");
+        if (localStorage.getItem("theme") === "dark") {
+            document.body.classList.add("dark");
+        }
+        themeBtn.addEventListener("click", () => {
+            document.body.classList.toggle("dark");
+            localStorage.setItem("theme", document.body.classList.contains("dark") ? "dark" : "light");
+        });
+
+        const emailStep = document.getElementById("emailStep");
+        const otpStep = document.getElementById("otpStep");
+        const emailForm = document.getElementById("emailForm");
+        const emailInput = document.getElementById("emailInput");
+        const sendCodeBtn = document.getElementById("sendCodeBtn");
+        const sendCodeLabel = document.getElementById("sendCodeLabel");
+        const sentEmailDisplay = document.getElementById("sentEmailDisplay");
+        const statusMsg1 = document.getElementById("statusMsg1");
+        const statusMsg2 = document.getElementById("statusMsg2");
+        const toastBanner = document.getElementById("toastBanner");
+        const otpInputs = Array.from(document.querySelectorAll(".otp-box"));
+
+        let pendingEmail = "";
+        let generatedOtp = "";
+        let isRedirecting = false;
+
+        function hasActiveLocalSession() {
+            try {
+                const cached = localStorage.getItem("loggedUser");
+                if (!cached) return null;
+                const parsed = JSON.parse(cached);
+                return parsed && parsed.email ? parsed : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function goDashboard(userData) {
+            if (isRedirecting) return;
+            isRedirecting = true;
+            if (userData) {
+                localStorage.setItem("loggedUser", JSON.stringify(userData));
+            }
+            window.location.replace("dashboard.html");
+        }
+
+        // Agar pehle se session hai to turant redirect karein (Back/bfcache par bhi)
+        function enforceDashboardIfLoggedIn() {
+            const existing = hasActiveLocalSession();
+            if (existing) {
+                goDashboard(existing);
+                return true;
+            }
+            return false;
+        }
+
+        enforceDashboardIfLoggedIn();
+
+        window.addEventListener("pageshow", () => {
+            isRedirecting = false;
+            enforceDashboardIfLoggedIn();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) {
+                isRedirecting = false;
+                enforceDashboardIfLoggedIn();
+            }
+        });
+
+        function showToast(msg) {
+            toastBanner.textContent = msg;
+            toastBanner.classList.add("show");
+            setTimeout(() => toastBanner.classList.remove("show"), 4500);
+        }
+
+        function emailToKey(email) {
+            return email.toLowerCase().trim().replace(/\./g, "_");
+        }
+
+        async function saveOrGetUser(email, displayName) {
+            const cleanEmail = email.toLowerCase().trim();
+            const name = (displayName && displayName.trim()) || cleanEmail.split("@")[0];
+            const safeEmailKey = emailToKey(cleanEmail);
+
+            const fallbackUser = {
+                id: 1,
+                name,
+                email: cleanEmail,
+                joinedAt: new Date().toISOString()
+            };
+
+            try {
+                const indexRef = ref(db, `email_index/${safeEmailKey}`);
+                const snap = await get(indexRef);
+
+                if (snap.exists()) {
+                    const existingId = snap.val().id;
+                    const userSnap = await get(ref(db, `users/${existingId}`));
+                    if (userSnap.exists()) {
+                        return userSnap.val();
+                    }
+                    return { id: existingId, name, email: cleanEmail };
+                }
+
+                const counterRef = ref(db, "user_counter");
+                const tx = await runTransaction(counterRef, (curr) => (curr || 0) + 1);
+                const newId = tx.snapshot.val() || 1;
+
+                const newUser = {
+                    id: newId,
+                    name,
+                    email: cleanEmail,
+                    joinedAt: new Date().toISOString()
+                };
+
+                await set(ref(db, `users/${newId}`), newUser);
+                await set(indexRef, { id: newId, name });
+                return newUser;
+            } catch (e) {
+                console.error("DB sync fallback:", e);
+                return fallbackUser;
+            }
+        }
+
+        // Firebase auth state check
+        onAuthStateChanged(auth, async (user) => {
+            if (isRedirecting) return;
+
+            if (user) {
+                const cached = hasActiveLocalSession();
+                if (cached && cached.email.toLowerCase() === user.email.toLowerCase() && cached.id) {
+                    goDashboard(cached);
+                    return;
+                }
+                const u = await saveOrGetUser(user.email, user.displayName);
+                goDashboard(u);
+            }
+        });
+
+        // Google Login
+        document.getElementById("googleBtn").addEventListener("click", async () => {
+            statusMsg1.classList.remove("error-text");
+            statusMsg1.textContent = "Signing in with Google...";
+            try {
+                const res = await signInWithPopup(auth, provider);
+                const u = await saveOrGetUser(res.user.email, res.user.displayName);
+                goDashboard(u);
+            } catch (err) {
+                statusMsg1.classList.add("error-text");
+                statusMsg1.textContent = err.code === "auth/user-cancelled"
+                    ? "Sign-in cancelled. Try again."
+                    : err.message;
+            }
+        });
+
+        // Send 6-digit code
+        async function requestCodeForEmail(email) {
+            pendingEmail = email;
+            generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+
+            sendCodeBtn.disabled = true;
+            sendCodeLabel.textContent = "↻ Sending...";
+            statusMsg1.classList.remove("error-text");
+            statusMsg1.textContent = "";
+
+            try {
+                if (OTP_ENDPOINT_URL) {
+                    const resp = await fetch(OTP_ENDPOINT_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ email, code: generatedOtp })
+                    });
+                    if (!resp.ok) throw new Error("Failed to send code");
+                    showToast(`Code sent — Check ${email} for a 6-digit code.`);
+                } else {
+                    showToast(`Code sent — Check ${email} for a 6-digit code. (Code: ${generatedOtp})`);
+                }
+
+                sentEmailDisplay.textContent = email;
+                emailStep.classList.add("hidden");
+                otpStep.classList.remove("hidden");
+                otpInputs.forEach(i => { i.value = ""; });
+                otpInputs[0].focus();
+            } catch (err) {
+                statusMsg1.classList.add("error-text");
+                statusMsg1.textContent = err.message;
+            } finally {
+                sendCodeBtn.disabled = false;
+                sendCodeLabel.textContent = "→ Continue";
+            }
+        }
+
+        emailForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const val = emailInput.value.trim();
+            if (!val) return;
+            requestCodeForEmail(val);
+        });
+
+        // OTP box auto-advance & backspace
+        otpInputs.forEach((box, idx) => {
+            box.addEventListener("input", () => {
+                box.value = box.value.replace(/\D/g, "").slice(0, 1);
+                if (box.value && idx < otpInputs.length - 1) {
+                    otpInputs[idx + 1].focus();
+                }
+            });
+
+            box.addEventListener("keydown", (e) => {
+                if (e.key === "Backspace" && !box.value && idx > 0) {
+                    otpInputs[idx - 1].focus();
+                }
+            });
+        });
+
+        // Verify 6-digit code
+        document.getElementById("verifyOtpBtn").addEventListener("click", async () => {
+            const entered = otpInputs.map(b => b.value).join("");
+            if (entered.length < 6) {
+                statusMsg2.classList.add("error-text");
+                statusMsg2.textContent = "Please enter all 6 digits.";
+                return;
+            }
+
+            if (entered !== generatedOtp) {
+                statusMsg2.classList.add("error-text");
+                statusMsg2.textContent = "Invalid code. Please check and try again.";
+                return;
+            }
+
+            statusMsg2.classList.remove("error-text");
+            statusMsg2.textContent = "Verifying and saving user...";
+            const userData = await saveOrGetUser(pendingEmail, "");
+            goDashboard(userData);
+        });
+
+        document.getElementById("resendCodeBtn").addEventListener("click", () => {
+            if (pendingEmail) {
+                requestCodeForEmail(pendingEmail);
+            }
+        });
+
+        document.getElementById("changeEmailBtn").addEventListener("click", () => {
+            statusMsg2.textContent = "";
+            otpStep.classList.add("hidden");
+            emailStep.classList.remove("hidden");
+            emailInput.focus();
+        });
+    </script>
+</body>
+</html>
