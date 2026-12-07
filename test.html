@@ -31,55 +31,6 @@
             font-size: 0.95rem;
             color: #1f2937;
         }
-        .result-screen {
-            max-width: 720px;
-            margin: 24px auto;
-            padding: 20px;
-        }
-        .result-screen.hidden {
-            display: none !important;
-        }
-        .result-card {
-            background: #ffffff;
-            border-radius: 14px;
-            padding: 24px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-        }
-        .result-stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-            gap: 12px;
-            margin: 18px 0;
-        }
-        .stat-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 12px;
-            text-align: center;
-        }
-        .stat-box strong {
-            display: block;
-            font-size: 1.35rem;
-            margin-top: 4px;
-        }
-        .result-actions {
-            margin-top: 20px;
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .result-actions a,
-        .result-actions button {
-            padding: 10px 16px;
-            border-radius: 8px;
-            border: none;
-            font-weight: 600;
-            text-decoration: none;
-            cursor: pointer;
-            background: #0f6e5c;
-            color: #ffffff;
-        }
     </style>
 </head>
 <body class="exam-screen">
@@ -147,7 +98,7 @@
             </div>
             <div class="bottom-buttons">
                 <button id="prevBtn" class="nav-btn btn-prev" type="button">&lt; Previous</button>
-                <!-- आखिरी प्रश्न पर app.js इसका टेक्स्ट/व्यवहार 'Finish' कर देगा -->
+                <!-- आखिरी प्रश्न पर इसका टेक्स्ट/व्यवहार 'Finish' हो जाएगा -->
                 <button id="nextBtn" class="nav-btn btn-next" type="button">Next &gt;</button>
             </div>
         </footer>
@@ -171,49 +122,18 @@
         </div>
     </div>
 
-    <!-- परीक्षा समाप्त होने के बाद केवल दिखने वाली रिजल्ट स्क्रीन -->
-    <section id="resultScreen" class="result-screen hidden" aria-live="polite">
-        <div class="result-card">
-            <h2>परीक्षा परिणाम (Test Result)</h2>
-            <p id="resultSubTitle">आपकी परीक्षा सफलतापूर्वक समाप्त हो गई है।</p>
-            <div class="result-stats">
-                <div class="stat-box">
-                    <span>कुल प्रश्न</span>
-                    <strong id="resTotal">0</strong>
-                </div>
-                <div class="stat-box">
-                    <span>उत्तर दिए गए</span>
-                    <strong id="resAnswered">0</strong>
-                </div>
-                <div class="stat-box">
-                    <span>सही उत्तर</span>
-                    <strong id="resCorrect">0</strong>
-                </div>
-                <div class="stat-box">
-                    <span>प्राप्तांक / %</span>
-                    <strong id="resScore">0</strong>
-                </div>
-            </div>
-            <div id="resultDetails"></div>
-            <div class="result-actions">
-                <a href="dashboard.html" id="backToDashboardBtn">डैशबोर्ड पर जाएँ</a>
-            </div>
-        </div>
-    </section>
-
     <script src="app.js"></script>
     <script>
-        // app.js के साथ तालमेल के लिए सहायक लॉजिक (व्याख्या, आखिरी प्रश्न पर Finish, और समाप्त होने पर Back लॉक)
         (function () {
-            const examContainer = document.getElementById("examContainer");
-            const resultScreen = document.getElementById("resultScreen");
+            const nextBtn = document.getElementById("nextBtn");
+            const finishBtn = document.getElementById("finishBtn");
             const explanationBox = document.getElementById("explanationBox");
             const explanationStatus = document.getElementById("explanationStatus");
             const explanationText = document.getElementById("explanationText");
-            const nextBtn = document.getElementById("nextBtn");
-            const finishBtn = document.getElementById("finishBtn");
+            const optionsList = document.getElementById("optionsList");
+            const qCounterText = document.getElementById("qCounterText");
 
-            let isExamFinished = false;
+            let isRedirectingToResult = false;
 
             function getActiveQuestions() {
                 if (Array.isArray(window.questions)) return window.questions;
@@ -225,31 +145,24 @@
             function getCurrentIndex() {
                 if (typeof window.currentIndex === "number") return window.currentIndex;
                 if (typeof window.currentQuestionIndex === "number") return window.currentQuestionIndex;
-                const counterText = document.getElementById("qCounterText")?.textContent || "";
+                const counterText = qCounterText?.textContent || "";
                 const match = counterText.match(/Question\s+(\d+)\s+of\s+(\d+)/i);
-                if (match) {
-                    return Math.max(0, parseInt(match[1], 10) - 1);
-                }
-                return 0;
+                return match ? Math.max(0, parseInt(match[1], 10) - 1) : 0;
             }
 
             function getTotalQuestions() {
                 const qs = getActiveQuestions();
                 if (qs.length > 0) return qs.length;
-                const counterText = document.getElementById("qCounterText")?.textContent || "";
+                const counterText = qCounterText?.textContent || "";
                 const match = counterText.match(/Question\s+(\d+)\s+of\s+(\d+)/i);
-                if (match) {
-                    return parseInt(match[2], 10);
-                }
-                return 0;
+                return match ? parseInt(match[2], 10) : 0;
             }
 
             function syncNextOrFinishButton() {
-                if (!nextBtn || isExamFinished) return;
+                if (!nextBtn || isRedirectingToResult) return;
                 const idx = getCurrentIndex();
                 const total = getTotalQuestions();
-                const isLast = total > 0 && idx >= total - 1;
-                if (isLast) {
+                if (total > 0 && idx >= total - 1) {
                     nextBtn.textContent = "Finish";
                     nextBtn.dataset.mode = "finish";
                 } else {
@@ -304,62 +217,12 @@
                 }
             }
 
-            function lockBackNavigationAfterFinish() {
-                try {
-                    history.pushState({ examFinished: true }, "", location.href);
-                    history.pushState({ examFinished: true }, "", location.href);
-                } catch (e) {}
-
-                window.addEventListener("popstate", function () {
-                    if (isExamFinished) {
-                        try {
-                            history.pushState({ examFinished: true }, "", location.href);
-                        } catch (e) {}
-                        if (examContainer) examContainer.style.display = "none";
-                        if (resultScreen) resultScreen.classList.remove("hidden");
-                    }
-                });
-            }
-
-            function showFinalResultOnly() {
-                if (isExamFinished) return;
-                isExamFinished = true;
-
-                if (examContainer) {
-                    examContainer.remove();
-                }
-                if (resultScreen) {
-                    resultScreen.classList.remove("hidden");
-                }
-
-                const qs = getActiveQuestions();
-                const total = qs.length || getTotalQuestions();
-                let answered = 0;
-                let correct = 0;
-
-                const userAnswers = window.userAnswers || window.answers || null;
-                if (userAnswers && typeof userAnswers === "object") {
-                    qs.forEach((q, i) => {
-                        const ans = Array.isArray(userAnswers) ? userAnswers[i] : userAnswers[i] ?? userAnswers[q.id];
-                        if (ans !== undefined && ans !== null && ans !== "") {
-                            answered++;
-                            const rightAns = q.answer ?? q.correctAnswer ?? q.correct ?? q.correctOption;
-                            if (rightAns !== undefined && String(ans) === String(rightAns)) {
-                                correct++;
-                            }
-                        }
-                    });
-                } else {
-                    answered = parseInt(document.getElementById("cntAnswered")?.textContent || "0", 10) || 0;
-                }
-
-                const pct = total > 0 ? ((correct / total) * 100).toFixed(1) + "%" : "0%";
-                document.getElementById("resTotal").textContent = String(total);
-                document.getElementById("resAnswered").textContent = String(answered);
-                document.getElementById("resCorrect").textContent = String(correct);
-                document.getElementById("resScore").textContent = `${correct}/${total} (${pct})`;
-
-                lockBackNavigationAfterFinish();
+            function goToResultPage() {
+                if (isRedirectingToResult) return;
+                isRedirectingToResult = true;
+                sessionStorage.setItem("examCompleted", "true");
+                // replace() का उपयोग करने से back दबाने पर वापस exam.html नहीं आता
+                window.location.replace("result.html");
             }
 
             if (nextBtn) {
@@ -367,18 +230,19 @@
                     if (nextBtn.dataset.mode === "finish") {
                         e.preventDefault();
                         e.stopImmediatePropagation();
-                        showFinalResultOnly();
+                        goToResultPage();
                     }
                 }, true);
             }
 
             if (finishBtn) {
-                finishBtn.addEventListener("click", function () {
-                    setTimeout(showFinalResultOnly, 50);
-                });
+                finishBtn.addEventListener("click", function (e) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    goToResultPage();
+                }, true);
             }
 
-            const optionsList = document.getElementById("optionsList");
             if (optionsList) {
                 optionsList.addEventListener("click", function () {
                     setTimeout(showExplanationForCurrentQuestion, 30);
@@ -388,15 +252,11 @@
                 });
             }
 
-            const observer = new MutationObserver(function () {
-                if (!isExamFinished) {
+            if (qCounterText) {
+                const observer = new MutationObserver(function () {
                     syncNextOrFinishButton();
                     showExplanationForCurrentQuestion();
-                }
-            });
-
-            const qCounterText = document.getElementById("qCounterText");
-            if (qCounterText) {
+                });
                 observer.observe(qCounterText, { childList: true, characterData: true, subtree: true });
             }
 
