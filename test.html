@@ -9,421 +9,91 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-    <style>
-        .explanation-box {
-            margin-top: 16px;
-            padding: 14px 16px;
-            border-radius: 10px;
-            border-left: 4px solid #0f6e5c;
-            background: #f0f9f6;
-            color: #111827;
-            line-height: 1.55;
-        }
-        .explanation-box.hidden {
-            display: none !important;
-        }
-        .explanation-header {
-            font-weight: 700;
-            margin-bottom: 6px;
-            color: #0b5748;
-        }
-        .explanation-text {
-            font-size: 0.95rem;
-            color: #1f2937;
-            white-space: pre-line;
-        }
-    </style>
 </head>
 <body class="exam-screen">
-    <!-- परीक्षा स्क्रीन रैपर -->
-    <div id="examContainer">
-        <!-- ऊपरी हेडर -->
-        <header class="top-bar">
-            <div class="top-left">
-                <div class="logo-circle">CG</div>
-                <span id="examTitle" class="exam-name">Mega Test S...</span>
-            </div>
-            <div class="top-right">
-                <span class="cloud-badge" title="ऑटो सेव सक्रिय">☁✓</span>
-                <div class="timer-pill">
-                    <span class="clock-icon">🕒</span>
-                    <div>
-                        <small>Time left</small>
-                        <strong id="timerDisplay">02:30:00</strong>
-                    </div>
-                </div>
-                <button id="finishBtn" class="btn-finish" type="button">Finish</button>
-            </div>
-        </header>
-
-        <!-- हरी प्रोग्रेस बार -->
-        <div class="progress-track">
-            <div id="progressBar" class="progress-fill" style="width: 5%;"></div>
+    <!-- ऊपरी हेडर -->
+    <header class="top-bar">
+        <div class="top-left">
+            <div class="logo-circle">CG</div>
+            <span id="examTitle" class="exam-name">Mega Test S...</span>
         </div>
-
-        <!-- मुख्य प्रश्न कार्ड क्षेत्र -->
-        <main class="question-wrapper">
-            <div class="q-card">
-                <div class="q-card-top">
-                    <div id="qNumBadge" class="q-num-box">1</div>
-                    <div class="q-meta-info">
-                        <span id="subjectName">लोड हो रहा है...</span> · <span>Select one</span>
-                    </div>
-                </div>
-
-                <!-- प्रश्न का मुख्य टेक्स्ट, कथन और टेबल -->
-                <div id="questionContent" class="q-body-text">
-                    प्रश्न लोड हो रहे हैं, कृपया प्रतीक्षा करें...
-                </div>
-
-                <!-- विकल्प A, B, C, D -->
-                <div id="optionsList" class="options-stack"></div>
-
-                <!-- विकल्प चुनने के बाद दिखने वाली सही व्याख्या -->
-                <div id="explanationBox" class="explanation-box hidden" aria-live="polite">
-                    <div id="explanationStatus" class="explanation-header">सही उत्तर एवं व्याख्या</div>
-                    <div id="explanationText" class="explanation-text"></div>
+        <div class="top-right">
+            <span class="cloud-badge" title="ऑटो सेव सक्रिय">☁✓</span>
+            <div class="timer-pill">
+                <span class="clock-icon">🕒</span>
+                <div>
+                    <small>Time left</small>
+                    <strong id="timerDisplay">02:30:00</strong>
                 </div>
             </div>
-        </main>
+            <button id="finishBtn" class="btn-finish">Finish</button>
+        </div>
+    </header>
 
-        <!-- निचला फिक्स्ड नेविगेशन बार -->
-        <footer class="bottom-nav">
-            <div class="bottom-tools">
-                <button id="openPaletteBtn" class="palette-trigger" type="button">
-                    <span>▦</span> <span id="qCounterText">Question 1 of 1</span> <span>⌄</span>
-                </button>
-                <button id="markReviewBtn" class="mark-trigger" type="button">
-                    <span>⚑</span> <span id="markBtnText">Mark</span>
-                </button>
-            </div>
-            <div class="bottom-buttons">
-                <button id="prevBtn" class="nav-btn btn-prev" type="button">&lt; Previous</button>
-                <!-- आखिरी प्रश्न पर इसका टेक्स्ट/व्यवहार 'Finish' हो जाएगा -->
-                <button id="nextBtn" class="nav-btn btn-next" type="button">Next &gt;</button>
-            </div>
-        </footer>
+    <!-- हरी प्रोग्रेस बार -->
+    <div class="progress-track">
+        <div id="progressBar" class="progress-fill" style="width: 5%;"></div>
+    </div>
 
-        <!-- 'Your paper' पॉप-अप ड्रॉअर पैलेट -->
-        <div id="paletteOverlay" class="drawer-overlay hidden">
-            <div class="palette-drawer">
-                <div class="drawer-header">
-                    <h3>Your paper</h3>
-                    <button id="closePaletteBtn" class="close-drawer" type="button">✕</button>
+    <!-- मुख्य प्रश्न कार्ड क्षेत्र -->
+    <main class="question-wrapper">
+        <div class="q-card">
+            <div class="q-card-top">
+                <div id="qNumBadge" class="q-num-box">1</div>
+                <div class="q-meta-info">
+                    <span id="subjectName">लोड हो रहा है...</span> · <span>Select one</span>
                 </div>
-                <div class="status-summary">
-                    <div class="status-item"><span class="st-box st-answered"></span> Answered <strong id="cntAnswered">0</strong></div>
-                    <div class="status-item"><span class="st-box st-not-answered"></span> Not answered <strong id="cntNotAnswered">0</strong></div>
-                    <div class="status-item"><span class="st-box st-not-visited"></span> Not visited <strong id="cntNotVisited">0</strong></div>
-                    <div class="status-item"><span class="st-box st-review"></span> For review <strong id="cntReview">0</strong></div>
-                    <div class="status-item"><span class="st-box st-current"></span> Current</div>
-                </div>
-                <div id="paletteGrid" class="drawer-grid"></div>
             </div>
+
+            <!-- प्रश्न का मुख्य टेक्स्ट, कथन और टेबल -->
+            <div id="questionContent" class="q-body-text">
+                प्रश्न लोड हो रहे हैं, कृपया प्रतीक्षा करें...
+            </div>
+
+            <!-- विकल्प A, B, C, D -->
+            <div id="optionsList" class="options-stack"></div>
+        </div>
+    </main>
+
+    <!-- निचला फिक्स्ड नेविगेशन बार -->
+    <footer class="bottom-nav">
+        <div class="bottom-tools">
+            <button id="openPaletteBtn" class="palette-trigger">
+                <span>▦</span> <span id="qCounterText">Question 1 of 1</span> <span>⌄</span>
+            </button>
+            <button id="markReviewBtn" class="mark-trigger">
+                <span>⚑</span> <span id="markBtnText">Mark</span>
+            </button>
+        </div>
+        <div class="bottom-buttons">
+            <button id="prevBtn" class="nav-btn btn-prev">&lt; Previous</button>
+            <button id="nextBtn" class="nav-btn btn-next">Next &gt;</button>
+        </div>
+    </footer>
+
+    <!-- 'Your paper' पॉप-अप ड्रॉअर पैलेट -->
+    <div id="paletteOverlay" class="drawer-overlay hidden">
+        <div class="palette-drawer">
+            <div class="drawer-header">
+                <h3>Your paper</h3>
+                <button id="closePaletteBtn" class="close-drawer">✕</button>
+            </div>
+            <div class="status-summary">
+                <div class="status-item"><span class="st-box st-answered"></span> Answered <strong id="cntAnswered">0</strong></div>
+                <div class="status-item"><span class="st-box st-not-answered"></span> Not answered <strong id="cntNotAnswered">0</strong></div>
+                <div class="status-item"><span class="st-box st-not-visited"></span> Not visited <strong id="cntNotVisited">0</strong></div>
+                <div class="status-item"><span class="st-box st-review"></span> For review <strong id="cntReview">0</strong></div>
+                <div class="status-item"><span class="st-box st-current"></span> Current</div>
+            </div>
+            <div id="paletteGrid" class="drawer-grid"></div>
         </div>
     </div>
 
     <script src="app.js"></script>
-    <script>
-        (function () {
-            const nextBtn = document.getElementById("nextBtn");
-            const finishBtn = document.getElementById("finishBtn");
-            const explanationBox = document.getElementById("explanationBox");
-            const explanationStatus = document.getElementById("explanationStatus");
-            const explanationText = document.getElementById("explanationText");
-            const optionsList = document.getElementById("optionsList");
-            const qCounterText = document.getElementById("qCounterText");
-
-            let isRedirectingToResult = false;
-
-            function getActiveQuestions() {
-                const candidates = [
-                    window.questions,
-                    window.activeQuestions,
-                    window.selectedQuestions,
-                    window.examQuestions,
-                    window.testQuestions
-                ];
-                for (const arr of candidates) {
-                    if (Array.isArray(arr) && arr.length > 0) return arr;
-                }
-                return [];
-            }
-
-            function getCurrentIndex() {
-                if (typeof window.currentIndex === "number") return window.currentIndex;
-                if (typeof window.currentQuestionIndex === "number") return window.currentQuestionIndex;
-                if (typeof window.qIndex === "number") return window.qIndex;
-                const counterText = qCounterText?.textContent || "";
-                const match = counterText.match(/Question\s+(\d+)\s+of\s+(\d+)/i);
-                return match ? Math.max(0, parseInt(match[1], 10) - 1) : 0;
-            }
-
-            function getTotalQuestions() {
-                const qs = getActiveQuestions();
-                if (qs.length > 0) return qs.length;
-                const counterText = qCounterText?.textContent || "";
-                const match = counterText.match(/Question\s+(\d+)\s+of\s+(\d+)/i);
-                return match ? parseInt(match[2], 10) : 0;
-            }
-
-            function syncNextOrFinishButton() {
-                if (!nextBtn || isRedirectingToResult) return;
-                const idx = getCurrentIndex();
-                const total = getTotalQuestions();
-                if (total > 0 && idx >= total - 1) {
-                    nextBtn.textContent = "Finish";
-                    nextBtn.dataset.mode = "finish";
-                } else {
-                    nextBtn.innerHTML = "Next &gt;";
-                    nextBtn.dataset.mode = "next";
-                }
-            }
-
-            function extractExplanationFromQuestion(q) {
-                if (!q || typeof q !== "object") return "";
-                const raw =
-                    q.explanation ??
-                    q.vyakhya ??
-                    q.explain ??
-                    q.solution ??
-                    q.exp ??
-                    q.rationale ??
-                    q.note ??
-                    q.details?.explanation ??
-                    q.meta?.explanation ??
-                    "";
-
-                if (typeof raw === "string") return raw.trim();
-                if (raw && typeof raw === "object") {
-                    return String(raw.hi || raw.text || raw.content || "").trim();
-                }
-                return "";
-            }
-
-            function extractCorrectAnswerFromQuestion(q) {
-                if (!q || typeof q !== "object") return "";
-                const ans =
-                    q.answer ??
-                    q.correctAnswer ??
-                    q.correct ??
-                    q.correctOption ??
-                    q.ans ??
-                    "";
-                if (typeof ans === "string" || typeof ans === "number") {
-                    return String(ans).trim();
-                }
-                return "";
-            }
-
-            function hasSelectedOption() {
-                const checkedRadio = document.querySelector('#optionsList input[type="radio"]:checked');
-                if (checkedRadio) return true;
-
-                const markedEl = document.querySelector(
-                    '#optionsList .selected, #optionsList .active, #optionsList .chosen, #optionsList .picked, #optionsList [aria-checked="true"]'
-                );
-                if (markedEl) return true;
-
-                const items = Array.from(document.querySelectorAll("#optionsList > *"));
-                return items.some((el) => {
-                    const cls = (el.className || "").toLowerCase();
-                    if (cls.includes("selected") || cls.includes("active") || cls.includes("correct") || cls.includes("wrong") || cls.includes("incorrect")) {
-                        return true;
-                    }
-                    const bg = getComputedStyle(el).backgroundColor;
-                    return bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent" && bg !== "rgb(255, 255, 255)";
-                });
-            }
-
-            function showExplanationForCurrentQuestion() {
-                if (!explanationBox || !explanationText || !explanationStatus) return;
-
-                if (!hasSelectedOption()) {
-                    explanationBox.classList.add("hidden");
-                    return;
-                }
-
-                const qs = getActiveQuestions();
-                const idx = getCurrentIndex();
-                const q = qs[idx];
-
-                let exp = extractExplanationFromQuestion(q);
-                const correctAns = extractCorrectAnswerFromQuestion(q);
-
-                if (!exp) {
-                    const cardExp = document.querySelector(".q-card .explanation, .q-card [class*='explanation'], .q-card [class*='vyakhya']");
-                    if (cardExp && cardExp !== explanationBox) {
-                        exp = (cardExp.textContent || "").trim();
-                    }
-                }
-
-                explanationStatus.textContent = correctAns !== ""
-                    ? `सही उत्तर: ${correctAns} — व्याख्या`
-                    : "सही उत्तर एवं व्याख्या";
-
-                explanationText.textContent = exp || "इस प्रश्न के लिए व्याख्या उपलब्ध नहीं है।";
-                explanationBox.classList.remove("hidden");
-
-                if (typeof renderMathInElement === "function") {
-                    renderMathInElement(explanationBox, {
-                        delimiters: [
-                            { left: "$$", right: "$$", display: true },
-                            { left: "$", right: "$", display: false }
-                        ],
-                        throwOnError: false
-                    });
-                }
-            }
-
-            function savePartialAttemptFallback() {
-                try {
-                    const qs = getActiveQuestions();
-                    const total = qs.length || getTotalQuestions();
-                    const answersObj =
-                        window.userAnswers ||
-                        window.answers ||
-                        window.selectedAnswers ||
-                        null;
-
-                    let answeredCount = 0;
-                    let correctCount = 0;
-                    let incorrectCount = 0;
-
-                    if (answersObj && typeof answersObj === "object") {
-                        qs.forEach((q, i) => {
-                            const userAns = Array.isArray(answersObj)
-                                ? answersObj[i]
-                                : (answersObj[i] ?? answersObj[q?.id] ?? answersObj[q?.qno]);
-
-                            if (userAns !== undefined && userAns !== null && String(userAns).trim() !== "") {
-                                answeredCount++;
-                                const rightAns = extractCorrectAnswerFromQuestion(q);
-                                if (rightAns !== "") {
-                                    if (String(userAns).trim().toLowerCase() === rightAns.toLowerCase()) {
-                                        correctCount++;
-                                    } else {
-                                        incorrectCount++;
-                                    }
-                                }
-                            }
-                        });
-                    } else {
-                        answeredCount = parseInt(document.getElementById("cntAnswered")?.textContent || "0", 10) || 0;
-                    }
-
-                    const unattemptedCount = Math.max(0, total - answeredCount);
-                    const partialResult = {
-                        finishedEarly: true,
-                        finishedAt: new Date().toISOString(),
-                        totalQuestions: total,
-                        answered: answeredCount,
-                        correct: correctCount,
-                        incorrect: incorrectCount,
-                        unattempted: unattemptedCount
-                    };
-
-                    sessionStorage.setItem("examCompleted", "true");
-                    sessionStorage.setItem("latestExamResult", JSON.stringify(partialResult));
-                } catch (e) {}
-            }
-
-            function triggerFinishAndRedirect(fromFinishButton) {
-                if (isRedirectingToResult) return;
-
-                // यदि यूज़र ने ऊपर वाला Finish बटन दबाया है, तो पहले app.js के अपने finish/submit handler को चलने दें
-                if (fromFinishButton && !finishBtn.dataset.fallbackTriggered) {
-                    finishBtn.dataset.fallbackTriggered = "1";
-                    savePartialAttemptFallback();
-
-                    const possibleHandlers = [
-                        window.finishExam,
-                        window.submitExam,
-                        window.submitTest,
-                        window.endExam,
-                        window.completeTest
-                    ];
-                    for (const fn of possibleHandlers) {
-                        if (typeof fn === "function") {
-                            try {
-                                fn();
-                            } catch (e) {}
-                        }
-                    }
-
-                    // यदि app.js ने 350ms के भीतर स्वयं redirect नहीं किया, तो सुरक्षित रूप से result.html पर ले जाएँ
-                    setTimeout(function () {
-                        if (!isRedirectingToResult && !location.pathname.endsWith("result.html")) {
-                            isRedirectingToResult = true;
-                            window.location.replace("result.html");
-                        }
-                    }, 350);
-                    return;
-                }
-
-                isRedirectingToResult = true;
-                savePartialAttemptFallback();
-                window.location.replace("result.html");
-            }
-
-            if (nextBtn) {
-                nextBtn.addEventListener("click", function (e) {
-                    if (nextBtn.dataset.mode === "finish") {
-                        e.preventDefault();
-                        e.stopImmediatePropagation();
-                        triggerFinishAndRedirect(false);
-                    }
-                }, true);
-            }
-
-            if (finishBtn) {
-                finishBtn.addEventListener("click", function () {
-                    triggerFinishAndRedirect(true);
-                });
-            }
-
-            if (optionsList) {
-                optionsList.addEventListener("click", function () {
-                    setTimeout(showExplanationForCurrentQuestion, 40);
-                });
-                optionsList.addEventListener("change", function () {
-                    setTimeout(showExplanationForCurrentQuestion, 40);
-                });
-            }
-
-            const qCard = document.querySelector(".q-card");
-            if (qCard) {
-                const cardObserver = new MutationObserver(function () {
-                    syncNextOrFinishButton();
-                    showExplanationForCurrentQuestion();
-                });
-                cardObserver.observe(qCard, {
-                    childList: true,
-                    subtree: true,
-                    attributes: true,
-                    attributeFilter: ["class", "aria-checked"]
-                });
-            }
-
-            if (qCounterText) {
-                const counterObserver = new MutationObserver(function () {
-                    syncNextOrFinishButton();
-                    showExplanationForCurrentQuestion();
-                });
-                counterObserver.observe(qCounterText, {
-                    childList: true,
-                    characterData: true,
-                    subtree: true
-                });
-            }
-
-            window.addEventListener("load", function () {
-                setTimeout(function () {
-                    syncNextOrFinishButton();
-                    showExplanationForCurrentQuestion();
-                }, 250);
-            });
-        })();
-    </script>
 </body>
 </html>
+
+Is page me answer choose karne ke bad niche Sahi explanation dikhna chahiye.
+JSON file ka question samapt hone per.
+Ya chune gaye question sakhya samapt hone per next ke athan per finish ka button dikhe.
+Question finish karne per kewal result dikhe back button dabane per test page me wapas nahi aana chahiye
