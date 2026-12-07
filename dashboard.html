@@ -31,6 +31,11 @@
             font-size: 0.78rem;
             cursor: pointer;
         }
+        .status-note {
+            font-size: 0.82rem;
+            color: #475569;
+            margin-bottom: 10px;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -81,10 +86,15 @@
             appId: "1:970610938948:web:4e648ee001c60f34245811"
         };
 
-        // Agar aapki .jsonl files 'prati' repo mein hain to "prati" rakhein, warna "pratiyogita-darpan-"
         const GITHUB_USER = "Govinda34";
         const REPO_NAME = "pratiyogita-darpan-";
         const DATA_FOLDER = "data";
+
+        // यदि GitHub API rate limit आए या सूची न मिले, तो यहाँ data/ फ़ोल्डर की .jsonl फ़ाइलों के नाम दें
+        const FALLBACK_JSONL_FILES = [
+            // उदाहरण: "science.jsonl",
+            // उदाहरण: "cdp1.jsonl"
+        ];
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -113,14 +123,12 @@
             document.getElementById("uEmail").textContent = uData.email;
         }
 
-        // OTP login ya pehle se saved session turant render karein
         const initialUser = readSavedUser();
         if (initialUser) {
             renderUserBar(initialUser);
             loadAllTestSets();
         }
 
-        // Firebase Auth state handle karein (Google login ke liye)
         onAuthStateChanged(auth, (user) => {
             if (isLoggingOut) return;
             authSettled = true;
@@ -145,7 +153,6 @@
                 return;
             }
 
-            // Thoda wait karein taaki browser tab/storage sync issue na aaye
             setTimeout(() => {
                 if (!auth.currentUser && !readSavedUser() && !isLoggingOut) {
                     window.location.replace("index.html");
@@ -153,7 +160,6 @@
             }, 300);
         });
 
-        // Fallback agar auth callback mein deri ho par localStorage mein user ho
         setTimeout(() => {
             if (!authSettled && !isLoggingOut) {
                 const saved = readSavedUser();
@@ -164,7 +170,6 @@
             }
         }, 800);
 
-        // Logout button
         document.getElementById("logoutBtn").addEventListener("click", async () => {
             isLoggingOut = true;
             localStorage.removeItem("loggedUser");
@@ -174,33 +179,60 @@
             window.location.replace("index.html");
         });
 
+        async function fetchJsonlFileList() {
+            const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/${DATA_FOLDER}`;
+            try {
+                const res = await fetch(apiUrl);
+                if (res.ok) {
+                    const files = await res.json();
+                    const list = Array.isArray(files)
+                        ? files
+                            .filter(f => f && f.name && f.name.toLowerCase().endsWith(".jsonl"))
+                            .map(f => ({
+                                name: f.name,
+                                url: `${DATA_FOLDER}/${f.name}`
+                            }))
+                        : [];
+                    if (list.length > 0) {
+                        return { files: list, usedFallback: false };
+                    }
+                }
+            } catch (e) {}
+
+            if (FALLBACK_JSONL_FILES.length > 0) {
+                return {
+                    files: FALLBACK_JSONL_FILES
+                        .map(name => String(name || "").trim())
+                        .filter(Boolean)
+                        .map(name => ({
+                            name,
+                            url: `${DATA_FOLDER}/${name}`
+                        })),
+                    usedFallback: true
+                };
+            }
+
+            throw new Error(`GitHub से फ़ाइल सूची नहीं मिल सकी (${REPO_NAME}/${DATA_FOLDER})। FALLBACK_JSONL_FILES में फ़ाइल नाम जोड़ें या ${DATA_FOLDER}/ फ़ोल्डर जांचें।`);
+        }
+
         async function loadAllTestSets() {
             if (setsLoaded) return;
 
             const grid = document.getElementById("dynamicTestGrid");
             try {
-                const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}/contents/${DATA_FOLDER}`;
-                const res = await fetch(apiUrl);
-                if (!res.ok) {
-                    throw new Error(`GitHub se file list nahi mil saki (${REPO_NAME}/${DATA_FOLDER}).`);
-                }
-
-                const files = await res.json();
-                const jsonlFiles = Array.isArray(files)
-                    ? files.filter(f => f.name && f.name.endsWith(".jsonl"))
-                    : [];
+                const { files: jsonlFiles, usedFallback } = await fetchJsonlFileList();
 
                 if (jsonlFiles.length === 0) {
-                    grid.innerHTML = "<p>Abhi data/ folder mein koi .jsonl file uplabdh nahi hai.</p>";
+                    grid.innerHTML = `<p>अभी <code>${DATA_FOLDER}/</code> फ़ोल्डर में कोई <code>.jsonl</code> फ़ाइल नहीं मिली।</p>`;
                     setsLoaded = true;
                     return;
                 }
 
                 const fragment = document.createDocumentFragment();
+                let validCardCount = 0;
 
                 for (const file of jsonlFiles) {
-                    const fileUrl = file.download_url || `${DATA_FOLDER}/${file.name}`;
-                    const fileRes = await fetch(fileUrl);
+                    const fileRes = await fetch(file.url);
                     if (!fileRes.ok) continue;
 
                     const rawText = await fileRes.text();
@@ -211,7 +243,8 @@
                     for (const line of lines) {
                         try {
                             const obj = JSON.parse(line);
-                            if (obj && obj.subject) allSubjects.add(obj.subject);
+                            const subj = obj?.subject || obj?.विषय || obj?.category;
+                            if (subj) allSubjects.add(String(subj).trim());
                         } catch (e) {}
                     }
 
@@ -232,16 +265,27 @@
                             <span class="time-text">${totalQ} प्रश्न · ${totalQ} मिनट</span>
                         </div>
                         <h3>${cleanFileName}</h3>
-                        <p>फाइल: ${file.name}</p>
+                        <p>फ़ाइल: ${file.name}</p>
                         <a href="test.html?set=${encodeURIComponent(file.name)}&time=${totalQ}&title=${encodeURIComponent(subjectTitle + ' - ' + cleanFileName)}" class="btn-start">
                             टेस्ट शुरू करें
                         </a>
                     `;
                     fragment.appendChild(card);
+                    validCardCount++;
                 }
 
-                grid.innerHTML = "";
-                grid.appendChild(fragment);
+                if (validCardCount === 0) {
+                    grid.innerHTML = "<p>फ़ाइलें मिलीं, लेकिन उनमें वैध प्रश्न नहीं मिल सके।</p>";
+                } else {
+                    grid.innerHTML = "";
+                    if (usedFallback) {
+                        const note = document.createElement("p");
+                        note.className = "status-note";
+                        note.textContent = "बैकअप फ़ाइल सूची से टेस्ट सेट लोड किए गए हैं।";
+                        grid.appendChild(note);
+                    }
+                    grid.appendChild(fragment);
+                }
                 setsLoaded = true;
             } catch (err) {
                 grid.innerHTML = `<div style="color:#dc2626;background:#fee2e2;padding:12px;border-radius:8px;">
