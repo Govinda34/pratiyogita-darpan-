@@ -8,11 +8,34 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <script>
+        // Back बटन दबाने पर परीक्षा पेज (exam.html) में वापस न जाकर सीधे dashboard.html पर भेजें
+        (function () {
+            try {
+                history.pushState({ resultLock: true }, "", location.href);
+                history.pushState({ resultLock: true }, "", location.href);
+            } catch (e) {}
+
+            function goToDashboard() {
+                window.location.replace("dashboard.html");
+            }
+
+            window.addEventListener("popstate", function () {
+                goToDashboard();
+            });
+
+            window.addEventListener("pageshow", function (event) {
+                if (event.persisted) {
+                    goToDashboard();
+                }
+            });
+        })();
+    </script>
 </head>
 <body class="bg-light">
     <header class="home-header">
         <h1 id="resExamTitle">परीक्षा परिणाम</h1>
-        <a href="index.html" class="btn-home-link">होम पेज पर वापस जाएं</a>
+        <a href="dashboard.html" class="btn-home-link">डैशबोर्ड पर वापस जाएं</a>
     </header>
 
     <main class="home-container">
