@@ -52,6 +52,9 @@
 
             <!-- विकल्प A, B, C, D -->
             <div id="optionsList" class="options-stack"></div>
+
+            <!-- विकल्प क्लिक करने पर नीचे दिखने वाली व्याख्या -->
+            <div id="liveExplanationNote" class="exp-note" style="display:none; margin-top:14px;"></div>
         </div>
     </main>
 
@@ -90,5 +93,98 @@
     </div>
 
     <script src="app.js"></script>
+    <script>
+        (function () {
+            const optionsList = document.getElementById('optionsList');
+            const expNote = document.getElementById('liveExplanationNote');
+            const qCounterText = document.getElementById('qCounterText');
+            if (!optionsList || !expNote) return;
+
+            let cachedQuestions = null;
+
+            async function loadSetQuestions() {
+                if (Array.isArray(window.questions) && window.questions.length) {
+                    return window.questions;
+                }
+                if (cachedQuestions) return cachedQuestions;
+
+                const params = new URLSearchParams(window.location.search);
+                const setFile = params.get('set');
+                if (!setFile) return [];
+
+                try {
+                    const safeFile = setFile.replace(/^(\.\.\/)+/, '');
+                    const url = safeFile.startsWith('data/') ? safeFile : `data/${safeFile}`;
+                    const res = await fetch(url);
+                    if (!res.ok) return [];
+                    const text = await res.text();
+                    cachedQuestions = text
+                        .split(/\r?\n/)
+                        .map(l => l.trim())
+                        .filter(Boolean)
+                        .map(l => {
+                            try { return JSON.parse(l); } catch (e) { return null; }
+                        })
+                        .filter(Boolean);
+                    return cachedQuestions;
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function getCurrentQIndex() {
+                const txt = qCounterText ? qCounterText.textContent : '';
+                const m = txt.match(/Question\s+(\d+)\s+of\s+(\d+)/i);
+                return m ? Math.max(0, parseInt(m[1], 10) - 1) : 0;
+            }
+
+            function hasSelectedOption() {
+                return Boolean(
+                    optionsList.querySelector('.selected, .active, input:checked, [aria-checked="true"]')
+                );
+            }
+
+            async function refreshExplanation() {
+                if (!hasSelectedOption()) {
+                    expNote.style.display = 'none';
+                    expNote.innerHTML = '';
+                    return;
+                }
+
+                const list = await loadSetQuestions();
+                const idx = getCurrentQIndex();
+                const q = list[idx] || {};
+                const expText =
+                    q.explanation ||
+                    q.vyakhya ||
+                    q.solution ||
+                    q.explain ||
+                    'व्याख्या उपलब्ध नहीं है।';
+
+                expNote.innerHTML = `<strong>व्याख्या:</strong> ${expText}`;
+                expNote.style.display = 'block';
+
+                if (typeof renderMathInElement === 'function') {
+                    renderMathInElement(expNote, {
+                        delimiters: [
+                            { left: '$$', right: '$$', display: true },
+                            { left: '$', right: '$', display: false }
+                        ],
+                        throwOnError: false
+                    });
+                }
+            }
+
+            optionsList.addEventListener('click', () => {
+                setTimeout(refreshExplanation, 30);
+            });
+
+            if (qCounterText) {
+                new MutationObserver(() => {
+                    setTimeout(refreshExplanation, 30);
+                }).observe(qCounterText, { childList: true, characterData: true, subtree: true });
+            }
+        })();
+    </script>
 </body>
 </html>
